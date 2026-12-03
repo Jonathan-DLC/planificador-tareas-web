@@ -46,7 +46,9 @@ function cargarTareasDeEjemplo() {
   taskManager.save();
 }
 
-if (!taskManager.load()) {
+taskManager.load();
+// Sin la clave tasks es la primera visita: se cargan las tareas de ejemplo
+if (localStorage.getItem('tasks') === null) {
   cargarTareasDeEjemplo();
 }
 taskManager.render();

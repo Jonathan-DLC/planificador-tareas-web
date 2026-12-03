@@ -7,6 +7,8 @@
      localStorage, y render() para dibujar las tarjetas.
    - Sprint 3, Tarea 7: getTaskById() para actualizar el estado
      de una tarea a DONE.
+   - Sprint 3, Tarea 8: save() y load() con las claves tasks y
+     currentId de localStorage.
    ========================================================= */
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -130,27 +132,42 @@ class TaskManager {
     return foundTask;
   }
 
-  // localStorage solo guarda texto: las tareas se convierten a JSON.
-  // Las claves llevan el prefijo escampa- porque en GitHub Pages todos los
-  // proyectos de jonathan-dlc.github.io comparten el mismo localStorage
+  // localStorage solo guarda texto: las tareas se convierten a JSON
+  // y el contador a String antes de guardarlos
   save() {
-    localStorage.setItem('escampa-tasks', JSON.stringify(this.tasks));
-    localStorage.setItem('escampa-currentId', String(this.currentId));
+    const tasksJson = JSON.stringify(this.tasks);
+    localStorage.setItem('tasks', tasksJson);
+
+    const currentId = String(this.currentId);
+    localStorage.setItem('currentId', currentId);
   }
 
-  // Recupera lo guardado. Devuelve false si todavía no hay nada guardado
+  // Recupera las tareas y el contador guardados, si existen
   load() {
-    const tasksJson = localStorage.getItem('escampa-tasks');
-    if (tasksJson === null) return false;
+    // Hasta la Tarea 7 las claves tenían el prefijo escampa-: se pasan una vez a las nuevas
+    if (localStorage.getItem('escampa-tasks') !== null) {
+      localStorage.setItem('tasks', localStorage.getItem('escampa-tasks'));
+      localStorage.setItem('currentId', localStorage.getItem('escampa-currentId') || '0');
+      localStorage.removeItem('escampa-tasks');
+      localStorage.removeItem('escampa-currentId');
+    }
 
-    this.tasks = JSON.parse(tasksJson);
-    this.currentId = Number(localStorage.getItem('escampa-currentId')) || 0;
+    const tasksJson = localStorage.getItem('tasks');
+
+    if (tasksJson) {
+      this.tasks = JSON.parse(tasksJson);
+    }
+
+    const currentId = localStorage.getItem('currentId');
+
+    if (currentId) {
+      this.currentId = Number(currentId);
+    }
 
     // Antes de la Tarea 7 una tarea hecha se guardaba como COMPLETADA
     for (let task of this.tasks) {
       if (task.status === 'COMPLETADA') task.status = 'DONE';
     }
-    return true;
   }
 
   // Dibuja todas las tareas en la lista, la más reciente arriba
