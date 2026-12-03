@@ -25,7 +25,7 @@ JavaScript valida el formulario, crea, completa y elimina tareas, y las guarda e
   - `addTask(name, description, dueDate, status)` sube el contador y agrega con `push()` una tarea con `id` consecutivo y estado inicial `PORHACER`. Acepta además la prioridad y la categoría.
   - `deleteTask(taskId)` arma un array `newTasks` con todas las tareas menos la del id recibido y lo asigna a `tasks`.
   - `getTaskById(taskId)` recorre `tasks` y devuelve la tarea con ese id.
-  - `save()` y `load()` guardan y recuperan las tareas y el contador en `localStorage`.
+  - `save()` guarda las tareas con `JSON.stringify()` en la clave `tasks` y el contador como texto en `currentId`; `load()` las recupera con `JSON.parse()` y `Number()`.
   - `render()` dibuja la lista con `createTaskHtml(id, name, description, dueDate, status, …)`, que arma el HTML de cada tarjeta con su `data-task-id`.
 - **Tarjetas de tarea** con el componente Card de Bootstrap: nombre, descripción, estado (*Por hacer* o *Completada*), prioridad, categoría, fecha de entrega y cuántos días faltan o pasaron.
 - **Agregar tareas**: con datos válidos, el formulario llama a `addTask()`, guarda, vuelve a dibujar la lista con la tarea nueva arriba, confirma con una alerta verde y queda limpio.
@@ -73,7 +73,7 @@ No necesita instalar nada: Bootstrap y las fuentes se cargan desde internet.
 - [x] **Tarea 5**: método `addTask()` con `currentId` y formulario conectado para registrar y mostrar tareas nuevas.
 - [x] **Tarea 6**: botón Eliminar con `deleteTask()`, y tareas guardadas en `localStorage` con `save()` y dibujadas con `render()`.
 - [x] **Tarea 7**: botón `done-button` con `getTaskById()` para cambiar el estado de una tarea a `DONE` y volver a dibujar la lista.
-- [ ] **Tarea 8**: persistir las tareas en `localStorage`.
+- [x] **Tarea 8**: `save()` y `load()` con las claves `tasks` y `currentId` de `localStorage`; las tareas, su estado y la numeración se conservan al recargar.
 - [ ] **Backend**: API con Java y Spring Boot, base de datos SQL y conexión con el frontend.
 
 ## Créditos de los sonidos
