@@ -102,11 +102,48 @@ listaTareas.addEventListener('click', (event) => {
     // dataset entrega el id como texto: se pasa a número para compararlo con task.id
     const taskId = Number(parentTask.dataset.taskId);
 
-    taskManager.deleteTask(taskId);
-    taskManager.save();
-    taskManager.render();
-    console.log('Tarea eliminada:', taskId, taskManager.tasks);
+    pedirConfirmacionParaEliminar(taskId, botonEliminar);
   }
+});
+
+// ---------------------------------------------------------
+// Confirmar antes de eliminar
+// ---------------------------------------------------------
+
+// Un clic por error podría borrar una tarea: el modal pide confirmarlo antes
+const modalEliminar = new bootstrap.Modal('#modalEliminar');
+const modalEliminarNombre = document.querySelector('#modalEliminarNombre');
+const confirmarEliminar = document.querySelector('#confirmarEliminar');
+let tareaPorEliminar = null;
+let botonQueAbrioElModal = null;
+
+function pedirConfirmacionParaEliminar(taskId, boton) {
+  tareaPorEliminar = taskId;
+  botonQueAbrioElModal = boton;
+  // textContent y no innerHTML: el nombre lo escribió el usuario
+  modalEliminarNombre.textContent = taskManager.getTaskById(taskId).name;
+  modalEliminar.show();
+}
+
+confirmarEliminar.addEventListener('click', () => {
+  taskManager.deleteTask(tareaPorEliminar);
+  taskManager.save();
+  taskManager.render();
+  console.log('Tarea eliminada:', tareaPorEliminar, taskManager.tasks);
+
+  tareaPorEliminar = null;
+  modalEliminar.hide();
+});
+
+// Al cerrar el modal, el foco vuelve a un lugar útil para quien usa el teclado:
+// al botón Eliminar si se canceló, o a la primera tarea si se borró
+document.querySelector('#modalEliminar').addEventListener('hidden.bs.modal', () => {
+  if (botonQueAbrioElModal && botonQueAbrioElModal.isConnected) {
+    botonQueAbrioElModal.focus();
+  } else {
+    listaTareas.querySelector('.done-button')?.focus();
+  }
+  botonQueAbrioElModal = null;
 });
 
 // ---------------------------------------------------------
@@ -120,6 +157,9 @@ const newTaskDescriptionInput = document.querySelector('#newTaskDescriptionInput
 const newTaskDateInput = document.querySelector('#newTaskDateInput');
 const newTaskStatusSelect = document.querySelector('#newTaskStatusSelect');
 const newTaskCategorySelect = document.querySelector('#newTaskCategorySelect');
+
+// El calendario no deja elegir días anteriores a hoy
+newTaskDateInput.min = fechaDentroDe(0);
 
 // Alertas
 const newTaskErrorAlert = document.querySelector('#newTaskErrorAlert');
@@ -163,8 +203,12 @@ function validFormFieldInput(data) {
     errores.push({ dato: 'descripcion', mensaje: 'Escribe una descripción.' });
   }
 
+  // El atributo min solo limita el calendario: una fecha escrita a mano también se revisa aquí.
+  // Las fechas "AAAA-MM-DD" se pueden comparar como texto
   if (data.fechaEntrega === '') {
     errores.push({ dato: 'fechaEntrega', mensaje: 'Elige la fecha de entrega.' });
+  } else if (data.fechaEntrega < fechaDentroDe(0)) {
+    errores.push({ dato: 'fechaEntrega', mensaje: 'La fecha de entrega no puede ser anterior a hoy.' });
   }
 
   if (data.estado === '') {
@@ -183,10 +227,15 @@ function marcarCampos(errores) {
     campo.setAttribute('aria-invalid', tieneError);
   }
 
-  // El mensaje del nombre cambia según el error (vacío o muy corto)
+  // El mensaje del nombre y el de la fecha cambian según el error
   const errorNombre = errores.find((error) => error.dato === 'nombre');
   if (errorNombre) {
     document.querySelector('#error-nombre').textContent = errorNombre.mensaje;
+  }
+
+  const errorFecha = errores.find((error) => error.dato === 'fechaEntrega');
+  if (errorFecha) {
+    document.querySelector('#error-fecha').textContent = errorFecha.mensaje;
   }
 }
 

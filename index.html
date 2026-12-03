@@ -292,7 +292,30 @@
     <p>Escampa es el proyecto individual de Jonathan Lozano en el bootcamp Full Stack Java de Generation Colombia.</p>
   </footer>
 
+  <!-- Modal para confirmar antes de eliminar una tarea; index.js le pone el nombre -->
+  <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarTitulo" aria-hidden="true" data-bs-theme="dark">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content modal-escampa">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modalEliminarTitulo">¿Eliminar esta tarea?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p><strong id="modalEliminarNombre"></strong> se borrará del cuaderno. Esta acción no se puede deshacer.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancelar" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-confirmar-eliminar" id="confirmarEliminar">
+            <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar tarea
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- taskManager.js va primero porque index.js usa la clase TaskManager -->
+  <!-- JavaScript de Bootstrap: lo necesita el modal de confirmación -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="js/taskManager.js"></script>
   <script src="js/index.js"></script>
   <script src="js/walkman.js"></script>
