@@ -2,7 +2,7 @@
 
 Aplicación web para organizar tareas, desarrollada como proyecto individual del bootcamp **Full Stack Java de Generation Colombia**. Se construye por sprints: primero la interfaz con HTML, CSS y Bootstrap; después JavaScript y consumo de APIs; al final un backend con Java, Spring Boot y SQL.
 
-El diseño es un escritorio de noche frente a una ventana con lluvia. Las tareas se anotan en un cuaderno cuadriculado y, cuando no queda ninguna pendiente, escampa: la lluvia se detiene y la ventana muestra el amanecer.
+El diseño es una ciudad bajo la lluvia que ocupa todo el ancho de la página. Cada tarea pendiente es una nube que llueve sobre los edificios, y debajo hay un cuaderno cuadriculado de dos hojas: el formulario y la lista. Cuando no queda ninguna tarea pendiente, escampa: las nubes se van, sale el sol y la ciudad amanece.
 
 ## Enlaces
 
@@ -15,12 +15,12 @@ El diseño es un escritorio de noche frente a una ventana con lluvia. Las tareas
 
 ## Funcionalidades
 
-JavaScript valida el formulario, crea, completa y elimina tareas, y las guarda en `localStorage`. Los filtros, el conteo y el cambio de clima se resuelven con CSS (`:has()` y contadores) a partir de las clases que pone JavaScript.
+JavaScript valida el formulario, crea, completa y elimina tareas, y las guarda en `localStorage`. Los filtros, los mensajes de lista vacía y el amanecer se resuelven con CSS (`:has()`) a partir de las clases que pone JavaScript en las tarjetas.
 
 ### Tareas
 
 - **Formulario de nueva tarea**: nombre, descripción, fecha de entrega, estado, categoría (trabajo, estudio o personal) y prioridad (baja, media o alta).
-- **Validación con JavaScript** (`js/index.js`): al enviar, la función `validFormFieldInput(data)` revisa que el nombre tenga al menos 3 caracteres, que la descripción no esté vacía, que haya una fecha de entrega y que se haya elegido un estado. Si falta algo, una alerta de Bootstrap lista lo que hay que corregir y los campos con error se marcan en rojo; si todo está bien, la alerta se oculta.
+- **Validación con JavaScript** (`js/index.js`): al enviar, la función `validFormFieldInput(data)` revisa que el nombre tenga al menos 3 caracteres, que la descripción no esté vacía, que haya una fecha de entrega y que se haya elegido un estado. Si falta algo, una alerta de Bootstrap lista lo que hay que corregir y los campos con error se marcan en rojo; si todo está bien, la alerta se oculta. Antes de enviar, un campo que se deja sin completar también muestra su error al salir de él (`:user-invalid`), y un lector de pantalla lo anuncia.
 - **Clase `TaskManager`** (`js/taskManager.js`): guarda las tareas en `tasks` y lleva un contador `currentId`.
   - `addTask(name, description, dueDate, status)` sube el contador y agrega con `push()` una tarea con `id` consecutivo y estado inicial `PORHACER`. Acepta además la prioridad y la categoría.
   - `deleteTask(taskId)` arma un array `newTasks` con todas las tareas menos la del id recibido y lo asigna a `tasks`.
@@ -30,24 +30,27 @@ JavaScript valida el formulario, crea, completa y elimina tareas, y las guarda e
 - **Tarjetas de tarea** con el componente Card de Bootstrap: nombre, descripción, estado (*Por hacer* o *Completada*), prioridad, categoría, fecha de entrega y cuántos días faltan o pasaron.
 - **Agregar tareas**: con datos válidos, el formulario llama a `addTask()`, guarda, vuelve a dibujar la lista con la tarea nueva arriba, confirma con una alerta verde y queda limpio.
 - **Marcar como hecha** (Mark As Done): cada tarjeta tiene un botón `done-button`. Al tocarlo se lee el `data-task-id`, se busca la tarea con `getTaskById()`, su `status` cambia a `DONE` y la lista se vuelve a dibujar con `render()`. Funciona como interruptor: tocarlo otra vez la devuelve a `PORHACER`. El título se tacha con una línea que se dibuja de izquierda a derecha y el estado queda guardado.
-- **Eliminar tareas**: cada tarjeta tiene un botón **Eliminar** (`delete-button`). Al tocarlo se lee el `data-task-id` de la tarjeta, se pasa a número y se llama a `deleteTask()`, `save()` y `render()`. La tarea eliminada no vuelve al recargar.
+- **Eliminar tareas**: cada tarjeta tiene un botón con el ícono de papelera (`delete-button`). Al tocarlo se lee el `data-task-id` de la tarjeta y un diálogo (`<dialog>`) pide confirmar; al aceptar se llaman `deleteTask()`, `save()` y `render()`. La tarea eliminada no vuelve al recargar.
 - **Tareas guardadas**: todo se conserva en `localStorage`. En la primera visita aparecen cinco tareas de ejemplo; si se borran, no vuelven.
-- **Filtros** *Todas*, *Pendientes* y *Completadas*, un conteo de tareas completadas y un mensaje cuando la lista queda vacía.
+- **Filtros** *Todas*, *Pendientes* y *Completadas*, un conteo de tareas hechas con rayitas como las que se hacen a mano y un mensaje cuando la lista queda vacía.
+- **Selects personalizados**: estado y categoría usan `appearance: base-select`, con íconos en las opciones. En los navegadores que todavía no lo tienen, como Firefox, se ve el select del sistema con solo el texto.
 
 ### Ambiente
 
-- **Escampa**: mientras haya tareas pendientes llueve; cuando no queda ninguna, para de llover y la ventana pasa al amanecer.
+- **Escampa** (`js/cielo.js`): la ciudad se dibuja con edificios generados a partir de una semilla, así sale igual en cada visita. Cada tarea pendiente tiene su nube: más grande, oscura y con lluvia más tupida cuanto más alta es su prioridad, y con un brillo rosado si ya venció. Al completar una tarea su nube se va; cuando no queda ninguna, el cielo amanece.
 - **Walkman** (`js/walkman.js`):
-  - Sonidos de fondo de lluvia, tormenta, café y chimenea, y una lista de 6 canciones lo-fi con botón para pasar a la siguiente. Todos empiezan apagados; cada deslizador enciende su sonido y ajusta el volumen.
-  - Temporizador pomodoro de 25 minutos de enfoque y 5 de descanso, con una campanita al cambiar.
+  - Sonidos de fondo de lluvia, tormenta, café y chimenea, y una lista de 6 canciones lo-fi con botón para pasar a la siguiente. Todos empiezan apagados; cada deslizador enciende su sonido y ajusta el volumen. Los deslizadores están en el panel que abre el botón **Sonido** del encabezado (un `popover` anclado al botón), que además dice qué está sonando.
+  - Temporizador pomodoro de 25 minutos de enfoque y 5 de descanso, con una campanita al cambiar. Sus controles están en el cielo.
+- **Tema claro y oscuro** (`js/tema.js`): la página sigue el tema del sistema. El botón del encabezado cambia al contrario y lo recuerda en `localStorage` con la clave `color-scheme`; si el elegido coincide con el del sistema, borra la preferencia y vuelve a seguirlo. El cambio es instantáneo y no parpadea al cargar. De día el cielo es una tarde gris de lluvia; de noche, la ciudad iluminada.
 - **Fecha de hoy** en el encabezado.
-- **Diseño adaptable**: en celular las columnas se apilan. Con *reducir movimiento* activado en el sistema, la lluvia queda quieta.
+- **Diseño adaptable**: desde 992 px el formulario y la lista van lado a lado. En tableta y celular, el temporizador, el sonido y el botón **Nueva tarea** pasan a una barra fija abajo, y el formulario sube desde abajo (offcanvas de Bootstrap). Con *reducir movimiento* activado en el sistema, la lluvia se detiene.
 
 ## Tecnologías
 
 - HTML5, CSS3 y JavaScript
 - `localStorage` para guardar las tareas
-- [Bootstrap 5.3](https://getbootstrap.com/) y [Bootstrap Icons](https://icons.getbootstrap.com/) por CDN
+- [Bootstrap 5.3](https://getbootstrap.com/) por CDN
+- Íconos de [Lucide](https://lucide.dev/) (licencia ISC), copiados como sprite SVG al inicio de `index.html` para no cargar la librería completa
 - Fuentes de Google Fonts: Atkinson Hyperlegible Next y Shantell Sans
 - Git y GitHub, publicado en [GitHub Pages](https://pages.github.com/) y [Vercel](https://vercel.com/)
 
