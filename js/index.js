@@ -13,9 +13,14 @@
 // TaskManager viene de taskManager.js, que se carga antes que este archivo
 const taskManager = new TaskManager();
 
-// Fecha de hoy en el encabezado, por ejemplo "Martes, 24 de noviembre"
-const fechaHoy = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
-document.querySelector('.barra-fecha').textContent = fechaHoy.charAt(0).toUpperCase() + fechaHoy.slice(1);
+// Fecha de hoy en el encabezado: "Martes, 24 de noviembre", y en el celular "Mar, 24 nov"
+function conMayuscula(texto) {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+const hoy = new Date();
+document.querySelector('.fecha-larga').textContent = conMayuscula(hoy.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }));
+document.querySelector('.fecha-corta').textContent = conMayuscula(hoy.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }));
 
 // ---------------------------------------------------------
 // Cargar las tareas guardadas
@@ -46,12 +51,44 @@ function cargarTareasDeEjemplo() {
   taskManager.save();
 }
 
+const resumenCielo = document.querySelector('.cielo-resumen');
+const conteoTexto = document.querySelector('.conteo-texto');
+const rayitas = document.querySelector('.rayitas');
+
+// El texto bajo el título del cielo y el conteo de la lista
+function actualizarResumen() {
+  const total = taskManager.tasks.length;
+  const hechas = taskManager.tasks.filter((task) => task.status === 'DONE').length;
+  const pendientes = total - hechas;
+
+  if (pendientes === 0) {
+    resumenCielo.textContent = 'No quedan tareas pendientes por hoy.';
+  } else if (pendientes === 1) {
+    resumenCielo.textContent = 'Queda 1 tarea pendiente. Termínala y escampa.';
+  } else {
+    resumenCielo.textContent = `Quedan ${pendientes} tareas pendientes. Cada una que termines despeja su nube.`;
+  }
+
+  conteoTexto.textContent = `${hechas} de ${total} hechas`;
+  // Una rayita por tarea hecha; desde la décima no se dibujan más para no desbordar el encabezado
+  rayitas.innerHTML = '<span class="rayita"></span>'.repeat(Math.min(hechas, 10));
+}
+
+// Cada cambio en las tareas vuelve a dibujar la lista, las nubes y el conteo
+function dibujarTareas() {
+  taskManager.render();
+  actualizarNubes(taskManager.tasks);
+  actualizarResumen();
+}
+
 taskManager.load();
 // Sin la clave tasks es la primera visita: se cargan las tareas de ejemplo
 if (localStorage.getItem('tasks') === null) {
   cargarTareasDeEjemplo();
 }
-taskManager.render();
+dibujarTareas();
+// Desde aquí la lista ya refleja lo guardado y el cielo puede escampar (ver styles.css)
+document.body.dataset.listo = '';
 console.log(taskManager.tasks);
 
 // ---------------------------------------------------------
@@ -91,7 +128,7 @@ listaTareas.addEventListener('click', (event) => {
     // Funciona como interruptor: marca la tarea como DONE o la devuelve a PORHACER
     task.status = task.status === 'DONE' ? 'PORHACER' : 'DONE';
     taskManager.save();
-    taskManager.render();
+    dibujarTareas();
     animarCambioDeEstado(taskId, task.status === 'DONE');
     console.log('Tarea actualizada:', task);
   }
@@ -102,7 +139,7 @@ listaTareas.addEventListener('click', (event) => {
     // dataset entrega el id como texto: se pasa a número para compararlo con task.id
     const taskId = Number(parentTask.dataset.taskId);
 
-    pedirConfirmacionParaEliminar(taskId, botonEliminar);
+    pedirConfirmacionParaEliminar(taskId);
   }
 });
 
@@ -110,40 +147,32 @@ listaTareas.addEventListener('click', (event) => {
 // Confirmar antes de eliminar
 // ---------------------------------------------------------
 
-// Un clic por error podría borrar una tarea: el modal pide confirmarlo antes
-const modalEliminar = new bootstrap.Modal('#modalEliminar');
-const modalEliminarNombre = document.querySelector('#modalEliminarNombre');
-const confirmarEliminar = document.querySelector('#confirmarEliminar');
+// Un clic por error podría borrar una tarea: el diálogo pide confirmarlo antes
+const dialogoEliminar = document.querySelector('#dialogo-eliminar');
+const dialogoEliminarNombre = document.querySelector('#dialogo-eliminar-nombre');
 let tareaPorEliminar = null;
-let botonQueAbrioElModal = null;
 
-function pedirConfirmacionParaEliminar(taskId, boton) {
+function pedirConfirmacionParaEliminar(taskId) {
   tareaPorEliminar = taskId;
-  botonQueAbrioElModal = boton;
   // textContent y no innerHTML: el nombre lo escribió el usuario
-  modalEliminarNombre.textContent = taskManager.getTaskById(taskId).name;
-  modalEliminar.show();
+  dialogoEliminarNombre.textContent = taskManager.getTaskById(taskId).name;
+  // returnValue conserva el botón de la vez anterior: se vacía para que cerrar con Esc cuente como cancelar
+  dialogoEliminar.returnValue = '';
+  dialogoEliminar.showModal();
 }
 
-confirmarEliminar.addEventListener('click', () => {
-  taskManager.deleteTask(tareaPorEliminar);
-  taskManager.save();
-  taskManager.render();
-  console.log('Tarea eliminada:', tareaPorEliminar, taskManager.tasks);
+// Al cancelar, el navegador devuelve el foco al botón Eliminar que abrió el diálogo
+dialogoEliminar.addEventListener('close', () => {
+  if (dialogoEliminar.returnValue === 'eliminar') {
+    taskManager.deleteTask(tareaPorEliminar);
+    taskManager.save();
+    dibujarTareas();
+    console.log('Tarea eliminada:', tareaPorEliminar, taskManager.tasks);
 
-  tareaPorEliminar = null;
-  modalEliminar.hide();
-});
-
-// Al cerrar el modal, el foco vuelve a un lugar útil para quien usa el teclado:
-// al botón Eliminar si se canceló, o a la primera tarea si se borró
-document.querySelector('#modalEliminar').addEventListener('hidden.bs.modal', () => {
-  if (botonQueAbrioElModal && botonQueAbrioElModal.isConnected) {
-    botonQueAbrioElModal.focus();
-  } else {
+    // El botón que abrió el diálogo ya no existe: el foco pasa a la primera tarea
     listaTareas.querySelector('.done-button')?.focus();
   }
-  botonQueAbrioElModal = null;
+  tareaPorEliminar = null;
 });
 
 // ---------------------------------------------------------
@@ -218,13 +247,69 @@ function validFormFieldInput(data) {
   return { esValido: errores.length === 0, errores };
 }
 
+// ---------------------------------------------------------
+// Estado de error de cada campo para lectores de pantalla
+// ---------------------------------------------------------
+
+// El mensaje de error se enlaza con aria-describedby solo mientras se ve:
+// un texto enlazado se lee aunque esté oculto
+function enlazarError(campo, visible) {
+  const idError = campo.dataset.error;
+  const ids = (campo.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== idError);
+  if (visible) ids.push(idError);
+
+  if (ids.length) campo.setAttribute('aria-describedby', ids.join(' '));
+  else campo.removeAttribute('aria-describedby');
+}
+
+// Una sola región polite para toda la página anuncia el error que aparece al salir de un campo
+const avisoErrores = document.createElement('div');
+avisoErrores.setAttribute('aria-live', 'polite');
+avisoErrores.classList.add('visually-hidden');
+document.body.append(avisoErrores);
+const camposAnunciados = new WeakSet();
+let campoAnunciado = null;
+let temporizadorAviso;
+
+function anunciarError(campo) {
+  const etiqueta = campo.labels[0].textContent.trim();
+  const mensaje = document.getElementById(campo.dataset.error).textContent.trim();
+  clearTimeout(temporizadorAviso);
+  avisoErrores.textContent = '';
+  campoAnunciado = campo;
+  // Espera a que el lector de pantalla termine de anunciar el campo que recibe el foco
+  temporizadorAviso = setTimeout(() => {
+    avisoErrores.textContent = `${etiqueta}: ${mensaje}`;
+  }, 500);
+}
+
+// Un campo está en error si el navegador lo marca con :user-invalid (al salir de él
+// sin completarlo) o si validFormFieldInput() lo marcó con .is-invalid al enviar
+function sincronizarError(campo, anunciar = false) {
+  const invalido = campo.matches(':user-invalid') || campo.classList.contains('is-invalid');
+  campo.setAttribute('aria-invalid', invalido);
+  enlazarError(campo, invalido);
+
+  if (invalido) {
+    if (anunciar && !camposAnunciados.has(campo)) {
+      camposAnunciados.add(campo);
+      anunciarError(campo);
+    }
+    return;
+  }
+
+  camposAnunciados.delete(campo);
+  if (campoAnunciado === campo) {
+    clearTimeout(temporizadorAviso);
+    avisoErrores.textContent = '';
+  }
+}
+
 function marcarCampos(errores) {
   const datosConError = errores.map((error) => error.dato);
 
   for (const [dato, campo] of Object.entries(camposPorDato)) {
-    const tieneError = datosConError.includes(dato);
-    campo.classList.toggle('is-invalid', tieneError);
-    campo.setAttribute('aria-invalid', tieneError);
+    campo.classList.toggle('is-invalid', datosConError.includes(dato));
   }
 
   // El mensaje del nombre y el de la fecha cambian según el error
@@ -236,6 +321,12 @@ function marcarCampos(errores) {
   const errorFecha = errores.find((error) => error.dato === 'fechaEntrega');
   if (errorFecha) {
     document.querySelector('#error-fecha').textContent = errorFecha.mensaje;
+  }
+
+  // Tras enviar no se anuncia: el foco va al primer campo con error y su mensaje se lee con él
+  for (const campo of Object.values(camposPorDato)) {
+    if (campo.classList.contains('is-invalid')) camposAnunciados.add(campo);
+    sincronizarError(campo);
   }
 }
 
@@ -283,7 +374,7 @@ newTaskForm.addEventListener('submit', (evento) => {
 
     // Si está activo el filtro "Completadas", la tarea nueva (por hacer) quedaría oculta
     if (filtroCompletadas.checked) filtroTodas.checked = true;
-    taskManager.render();
+    dibujarTareas();
     console.log('Tarea agregada:', tareaNueva);
     console.log(taskManager.tasks);
 
@@ -301,12 +392,29 @@ newTaskForm.addEventListener('submit', (evento) => {
   }
 });
 
-// Al corregir un campo se quita su marca roja; la alerta se actualiza en el siguiente envío
+// Al corregir un campo se quita su marca roja; la alerta se actualiza en el siguiente envío.
+// Al salir de un campo sin completarlo, el navegador lo marca y aquí se anuncia el error
 for (const campo of Object.values(camposPorDato)) {
   const evento = campo.tagName === 'SELECT' || campo.type === 'date' ? 'change' : 'input';
+  sincronizarError(campo);
+
   campo.addEventListener(evento, () => {
     campo.classList.remove('is-invalid');
-    campo.setAttribute('aria-invalid', false);
+    sincronizarError(campo, evento === 'change');
     newTaskSuccessAlert.classList.add('d-none');
   });
+  campo.addEventListener('blur', () => sincronizarError(campo, true));
 }
+
+// reset() quita :user-invalid después del evento reset: los campos se revisan un instante más tarde
+newTaskForm.addEventListener('reset', () => {
+  setTimeout(() => {
+    Object.values(camposPorDato).forEach((campo) => sincronizarError(campo));
+
+    // Chrome 156 no redibuja <selectedcontent> al reiniciar un select cuya opción por
+    // defecto está deshabilitada ("Elige un estado"); asignar selectedIndex lo obliga
+    for (const select of newTaskForm.querySelectorAll('select')) {
+      select.selectedIndex = select.selectedIndex;
+    }
+  });
+});

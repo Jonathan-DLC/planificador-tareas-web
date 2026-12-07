@@ -44,6 +44,11 @@ function textoRelativo(fecha) {
   return { texto: `(venció hace ${-dias} días)`, clase: 'entrega-atrasada' };
 }
 
+// Ícono de Lucide tomado del sprite que está al inicio de index.html
+function icono(nombre) {
+  return `<svg class="icono" aria-hidden="true"><use href="#i-${nombre}"></use></svg>`;
+}
+
 // Devuelve el HTML de la tarjeta de una tarea. data-task-id guarda su id
 // para que los botones Mark As Done y Eliminar sepan sobre qué tarea actuar
 function createTaskHtml(id, name, description, dueDate, status, priority, category) {
@@ -51,33 +56,35 @@ function createTaskHtml(id, name, description, dueDate, status, priority, catego
   const nombre = escaparHtml(name);
   const fecha = leerFecha(dueDate);
   const relativo = textoRelativo(fecha);
-  // Una tarea hecha ya no "vence": solo se muestra su fecha
-  const textoRelativoHtml = hecha
-    ? ''
-    : ` <span class="entrega-relativa ${relativo.clase}">${relativo.texto}</span>`;
+  // Una tarea hecha ya no "vence": solo se muestra su fecha. Una atrasada lleva el ícono de alerta
+  let textoRelativoHtml = '';
+  if (!hecha && relativo.clase === 'entrega-atrasada') {
+    textoRelativoHtml = `<span class="entrega-atrasada">${icono('triangle-alert')}${relativo.texto}</span>`;
+  } else if (!hecha) {
+    textoRelativoHtml = `<span class="${relativo.clase}">${relativo.texto}</span>`;
+  }
 
   return `
     <li class="card tarea${hecha ? ' completada' : ''}" data-task-id="${id}">
       <div class="card-body tarea-cuerpo">
         <button class="btn-completar done-button" type="button" aria-pressed="${hecha}" aria-label="${hecha ? 'Marcar como pendiente' : 'Marcar como hecha'}: ${nombre}">
-          <i class="bi bi-check-lg" aria-hidden="true"></i>
+          <span class="casilla">${icono('check')}</span>
           <span class="visually-hidden">Mark As Done</span>
         </button>
         <div class="tarea-contenido">
           <h3 class="card-title tarea-titulo"><span>${nombre}</span></h3>
           <p class="card-text tarea-desc">${escaparHtml(description)}</p>
           <div class="tarea-etiquetas">
-            <span class="badge rounded-pill estado"><span class="estado-pendiente">Por hacer</span><span class="estado-completada">Completada</span></span>
+            <span class="badge estado"><span class="estado-pendiente">Por hacer</span><span class="estado-completada">Completada</span></span>
             <span class="prioridad prioridad-${priority}">${TEXTO_PRIORIDAD[priority]}</span>
             <span class="categoria">${TEXTO_CATEGORIA[category]}</span>
+            <span class="tarea-entrega">${icono('calendar')}<span class="visually-hidden">Entrega:</span>
+              <time datetime="${dueDate}">${fecha.getDate()} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}</time>${textoRelativoHtml}</span>
           </div>
-          <p class="tarea-entrega"><i class="bi bi-calendar-event" aria-hidden="true"></i> Entrega: <time datetime="${dueDate}">${fecha.getDate()} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}</time>${textoRelativoHtml}</p>
         </div>
-        <div class="tarea-acciones">
-          <button class="delete-button btn btn-eliminar" type="button" aria-label="Eliminar: ${nombre}">
-            <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar
-          </button>
-        </div>
+        <button class="delete-button btn-eliminar" type="button" aria-label="Eliminar: ${nombre}">
+          ${icono('trash-2')}
+        </button>
       </div>
     </li>`;
 }

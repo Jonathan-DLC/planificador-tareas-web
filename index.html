@@ -4,6 +4,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- light dark: sigue el tema del sistema; tema.js lo cambia a light o dark si se elige otro -->
+  <meta name="color-scheme" content="light dark">
+  <!-- Va en línea y antes del CSS para que el tema guardado se aplique sin un destello del otro -->
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark';
+    } catch {}
+  </script>
   <title>Escampa: planificador de tareas</title>
   <meta name="description" content="Planificador de tareas con lluvia de fondo: cuando terminas todo, escampa.">
   <link rel="icon" href="img/favicon.png" type="image/png">
@@ -13,312 +21,345 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Shantell+Sans:wght@400;600&display=swap" rel="stylesheet">
 
-  <!-- Bootstrap 5 y sus íconos por CDN -->
+  <!-- Bootstrap 5 por CDN -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
   <link rel="stylesheet" href="css/styles.css">
 </head>
 
-<body>
+<body class="pagina">
 
-  <header class="container-xl barra">
-    <div class="marca">
-      <!-- Logo: una gota con el sol saliendo adentro, la lluvia que escampa -->
-      <img class="marca-icono" src="img/logo.png" alt="" width="36" height="36">
-      <div>
-        <p class="marca-nombre">Escampa</p>
-        <p class="marca-sub">Planificador de tareas</p>
+  <!-- Íconos de Lucide v1.88.0 (ISC). Cada uno se usa con <svg class="icono"><use href="#i-nombre"></use></svg> -->
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+    <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-skip-forward" viewBox="0 0 24 24"><path d="M21 4v16"/><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/></symbol>
+    <symbol id="i-music-2" viewBox="0 0 24 24"><path d="m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18"/><circle cx="9" cy="18" r="4"/></symbol>
+    <symbol id="i-alarm-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></symbol>
+    <symbol id="i-cloud-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-cloud-lightning" viewBox="0 0 24 24"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+    <symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+
+  <header class="barra">
+    <div class="barra-interior">
+      <div class="marca">
+        <!-- Logo: una gota con el sol saliendo adentro, la lluvia que escampa -->
+        <img class="marca-icono" src="img/logo.png" alt="" width="36" height="36">
+        <div>
+          <p class="marca-nombre">Escampa</p>
+          <p class="marca-sub">Planificador de tareas</p>
+        </div>
+      </div>
+
+      <div class="barra-acciones">
+        <p class="barra-fecha"><span class="fecha-larga"></span><span class="fecha-corta"></span></p>
+
+        <!-- CSS muestra solo la opción contraria al tema que se ve, también cuando cambia el del sistema -->
+        <button class="boton-cristal boton-tema" type="button">
+          <span class="tema-a-oscuro">
+            <svg class="icono" aria-hidden="true"><use href="#i-moon"></use></svg>
+            <span class="visually-hidden">Cambiar a tema oscuro</span>
+          </span>
+          <span class="tema-a-claro">
+            <svg class="icono" aria-hidden="true"><use href="#i-sun"></use></svg>
+            <span class="visually-hidden">Cambiar a tema claro</span>
+          </span>
+        </button>
+
+        <button class="boton-cristal boton-sonido d-none d-lg-inline-flex" type="button" popovertarget="panel-sonido">
+          <svg class="icono" aria-hidden="true"><use href="#i-music-2"></use></svg>
+          Sonido
+          <span class="resumen-sonido">apagado</span>
+        </button>
       </div>
     </div>
-    <p class="barra-fecha">Jueves 5 de noviembre</p>
   </header>
 
-  <main class="container-xl">
-
-    <!-- VENTANA: la escena principal. Llueve mientras haya tareas pendientes -->
-    <section class="ventana" aria-labelledby="titulo-ventana">
-      <div class="cielo-amanecer" aria-hidden="true"></div>
-      <div class="luna" aria-hidden="true"></div>
-      <div class="sol" aria-hidden="true"></div>
-
-      <div class="ciudad" aria-hidden="true">
-        <div class="edificio" style="--alto: 46%"></div>
-        <div class="edificio" style="--alto: 72%"></div>
-        <div class="edificio" style="--alto: 58%"></div>
-        <div class="edificio" style="--alto: 90%"></div>
-        <div class="edificio" style="--alto: 38%"></div>
-        <div class="edificio" style="--alto: 64%"></div>
-        <div class="edificio" style="--alto: 80%"></div>
-        <div class="edificio" style="--alto: 50%"></div>
-        <div class="edificio" style="--alto: 96%"></div>
-        <div class="edificio" style="--alto: 60%"></div>
-        <div class="edificio" style="--alto: 42%"></div>
-        <div class="edificio" style="--alto: 76%"></div>
-        <div class="edificio" style="--alto: 54%"></div>
-        <div class="edificio" style="--alto: 68%"></div>
+  <!-- SONIDO: panel que abren el botón Sonido del encabezado y el de la barra del celular -->
+  <section id="panel-sonido" class="panel-sonido" popover aria-labelledby="titulo-sonido">
+    <div class="panel-sonido-encabezado">
+      <div class="panel-sonido-textos">
+        <h2 id="titulo-sonido">Sonido de fondo</h2>
+        <!-- walkman.js escribe aquí la canción lo-fi que suena -->
+        <p class="panel-sonido-pista">Lo-fi: <span id="lofi-cancion">Chill — Lamp Light</span></p>
       </div>
-
-      <!-- Cada gota tiene su posición, largo, velocidad y retraso para que la lluvia no se vea en filas -->
-      <div class="lluvia" aria-hidden="true">
-        <span class="gota" style="--x:81.9%;--h:18px;--d:0.90s;--r:-0.32s;--y:188px"></span>
-        <span class="gota" style="--x:10.5%;--h:27px;--d:0.76s;--r:-0.90s;--y:62px"></span>
-        <span class="gota" style="--x:80.0%;--h:33px;--d:0.98s;--r:-0.23s;--y:162px"></span>
-        <span class="gota" style="--x:63.0%;--h:32px;--d:0.85s;--r:-0.82s;--y:181px"></span>
-        <span class="gota" style="--x:77.9%;--h:28px;--d:0.63s;--r:-0.69s;--y:7px"></span>
-        <span class="gota" style="--x:56.2%;--h:35px;--d:0.65s;--r:-1.36s;--y:31px"></span>
-        <span class="gota" style="--x:98.2%;--h:30px;--d:0.93s;--r:-1.88s;--y:17px"></span>
-        <span class="gota" style="--x:91.8%;--h:32px;--d:0.75s;--r:-0.13s;--y:54px"></span>
-        <span class="gota" style="--x:82.2%;--h:29px;--d:0.81s;--r:-1.48s;--y:274px"></span>
-        <span class="gota" style="--x:94.9%;--h:33px;--d:0.91s;--r:-1.66s;--y:107px"></span>
-        <span class="gota" style="--x:75.0%;--h:18px;--d:0.84s;--r:-0.72s;--y:56px"></span>
-        <span class="gota" style="--x:65.0%;--h:35px;--d:0.77s;--r:-1.80s;--y:70px"></span>
-        <span class="gota" style="--x:20.6%;--h:26px;--d:1.10s;--r:-1.31s;--y:52px"></span>
-        <span class="gota" style="--x:93.6%;--h:33px;--d:1.03s;--r:-0.50s;--y:159px"></span>
-        <span class="gota" style="--x:12.1%;--h:21px;--d:0.60s;--r:-1.76s;--y:179px"></span>
-        <span class="gota" style="--x:83.0%;--h:16px;--d:0.89s;--r:-1.57s;--y:248px"></span>
-        <span class="gota" style="--x:17.3%;--h:30px;--d:0.96s;--r:-1.41s;--y:93px"></span>
-        <span class="gota" style="--x:6.7%;--h:17px;--d:0.65s;--r:-1.78s;--y:22px"></span>
-        <span class="gota" style="--x:94.5%;--h:28px;--d:0.91s;--r:-0.82s;--y:146px"></span>
-        <span class="gota" style="--x:19.9%;--h:37px;--d:0.92s;--r:-0.80s;--y:53px"></span>
-        <span class="gota" style="--x:72.8%;--h:26px;--d:1.07s;--r:-1.02s;--y:33px"></span>
-        <span class="gota" style="--x:10.7%;--h:34px;--d:0.98s;--r:-0.45s;--y:127px"></span>
-        <span class="gota" style="--x:39.3%;--h:24px;--d:1.04s;--r:-0.21s;--y:41px"></span>
-        <span class="gota" style="--x:85.1%;--h:31px;--d:1.03s;--r:-0.73s;--y:155px"></span>
-        <span class="gota" style="--x:22.8%;--h:25px;--d:0.77s;--r:-0.10s;--y:292px"></span>
-        <span class="gota" style="--x:53.3%;--h:23px;--d:1.07s;--r:-0.14s;--y:41px"></span>
-        <span class="gota" style="--x:58.4%;--h:18px;--d:1.04s;--r:-0.53s;--y:105px"></span>
-        <span class="gota" style="--x:49.0%;--h:34px;--d:0.93s;--r:-1.41s;--y:156px"></span>
-        <span class="gota" style="--x:5.4%;--h:25px;--d:0.75s;--r:-0.83s;--y:231px"></span>
-        <span class="gota" style="--x:5.7%;--h:23px;--d:0.77s;--r:-1.18s;--y:147px"></span>
-        <span class="gota" style="--x:29.1%;--h:25px;--d:0.83s;--r:-1.37s;--y:141px"></span>
-        <span class="gota" style="--x:63.4%;--h:36px;--d:1.06s;--r:-0.90s;--y:240px"></span>
-        <span class="gota" style="--x:4.0%;--h:28px;--d:0.80s;--r:-1.60s;--y:210px"></span>
-        <span class="gota" style="--x:36.0%;--h:29px;--d:1.02s;--r:-1.68s;--y:233px"></span>
-        <span class="gota" style="--x:74.5%;--h:27px;--d:0.90s;--r:-0.52s;--y:233px"></span>
-        <span class="gota" style="--x:3.8%;--h:29px;--d:0.79s;--r:-0.83s;--y:8px"></span>
-        <span class="gota" style="--x:98.8%;--h:21px;--d:0.68s;--r:-1.22s;--y:93px"></span>
-        <span class="gota" style="--x:5.1%;--h:18px;--d:0.62s;--r:-1.34s;--y:117px"></span>
-        <span class="gota" style="--x:30.7%;--h:23px;--d:1.08s;--r:-0.22s;--y:41px"></span>
-        <span class="gota" style="--x:88.5%;--h:27px;--d:0.89s;--r:-1.49s;--y:242px"></span>
-        <span class="gota" style="--x:13.0%;--h:24px;--d:0.76s;--r:-0.20s;--y:285px"></span>
-        <span class="gota" style="--x:56.4%;--h:29px;--d:0.82s;--r:-1.54s;--y:67px"></span>
-        <span class="gota" style="--x:29.1%;--h:27px;--d:0.74s;--r:-0.36s;--y:250px"></span>
-        <span class="gota" style="--x:55.5%;--h:36px;--d:0.70s;--r:-1.84s;--y:237px"></span>
-        <span class="gota" style="--x:47.4%;--h:17px;--d:1.07s;--r:-1.87s;--y:248px"></span>
-        <span class="gota" style="--x:72.9%;--h:38px;--d:0.91s;--r:-1.77s;--y:229px"></span>
-        <span class="gota" style="--x:63.9%;--h:22px;--d:1.08s;--r:-0.95s;--y:249px"></span>
-        <span class="gota" style="--x:45.3%;--h:21px;--d:0.82s;--r:-1.30s;--y:277px"></span>
-      </div>
-
-      <div class="vidrio">
-        <h1 id="titulo-ventana" class="vidrio-escrito">
-          <span class="escrito-lluvia">Llueve. Buen momento para avanzar.</span>
-          <span class="escrito-escampo">Escampó. Terminaste todo.</span>
-        </h1>
-        <p class="vidrio-nota">
-          <span class="escrito-lluvia">Cada tarea que completes aclara un poco el cielo.</span>
-          <span class="escrito-escampo">No quedan tareas pendientes por hoy.</span>
-        </p>
-      </div>
-    </section>
-
-    <!-- ALFÉIZAR: el walkman descansa al pie de la ventana -->
-    <section class="alfeizar" data-bs-theme="dark" aria-labelledby="titulo-walkman">
-      <h2 id="titulo-walkman" class="visually-hidden">Sonido de fondo y temporizador</h2>
-
-      <div class="walkman">
-        <button class="walkman-play" type="button" aria-label="Iniciar temporizador">
-          <i class="bi bi-play-fill" aria-hidden="true"></i>
-        </button>
-        <div class="walkman-pantalla">
-          <span class="walkman-tiempo">25:00</span>
-          <span class="walkman-estado">En pausa</span>
-        </div>
-        <button class="walkman-reiniciar" type="button" aria-label="Reiniciar temporizador">
-          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-        </button>
-      </div>
-
-      <div class="mezclador">
-        <div class="canal">
-          <label for="vol-lluvia" class="canal-nombre"><i class="bi bi-cloud-rain" aria-hidden="true"></i> Lluvia</label>
-          <input type="range" class="form-range" id="vol-lluvia" min="0" max="100" value="0">
-        </div>
-        <div class="canal">
-          <label for="vol-lofi" class="canal-nombre"><i class="bi bi-headphones" aria-hidden="true"></i> Lo-fi</label>
-          <input type="range" class="form-range" id="vol-lofi" min="0" max="100" value="0">
-          <!-- walkman.js escribe aquí la canción que suena y el botón pasa a la siguiente -->
-          <div class="canal-cancion">
-            <span id="lofi-cancion" class="cancion-titulo">Chill — Lamp Light</span>
-            <button id="lofi-siguiente" class="btn-siguiente" type="button" aria-label="Siguiente canción lo-fi">
-              <i class="bi bi-skip-forward-fill" aria-hidden="true"></i>
-            </button>
-          </div>
-        </div>
-        <div class="canal">
-          <label for="vol-tormenta" class="canal-nombre"><i class="bi bi-cloud-lightning" aria-hidden="true"></i> Tormenta</label>
-          <input type="range" class="form-range" id="vol-tormenta" min="0" max="100" value="0">
-        </div>
-        <div class="canal">
-          <label for="vol-cafe" class="canal-nombre"><i class="bi bi-cup-hot" aria-hidden="true"></i> Café</label>
-          <input type="range" class="form-range" id="vol-cafe" min="0" max="100" value="0">
-        </div>
-        <div class="canal">
-          <label for="vol-chimenea" class="canal-nombre"><i class="bi bi-fire" aria-hidden="true"></i> Chimenea</label>
-          <input type="range" class="form-range" id="vol-chimenea" min="0" max="100" value="0">
-        </div>
-      </div>
-    </section>
-
-    <div class="row g-4 escritorio">
-
-      <!-- FORMULARIO: nueva tarea -->
-      <div class="col-lg-4">
-        <section class="ficha" data-bs-theme="dark" aria-labelledby="titulo-form">
-          <h2 id="titulo-form" class="ficha-titulo">Nueva tarea</h2>
-
-          <!-- novalidate: la validación la hace app.js para mostrar la alerta de Bootstrap -->
-          <form id="newTaskForm" novalidate>
-            <div class="mb-3">
-              <label for="newTaskNameInput" class="form-label">Nombre</label>
-              <input type="text" class="form-control" id="newTaskNameInput" name="nombre" required maxlength="60"
-                placeholder="Ej.: Maquetar el encabezado" aria-describedby="ayuda-nombre error-nombre">
-              <div id="ayuda-nombre" class="form-text">Entre 3 y 60 caracteres.</div>
-              <div id="error-nombre" class="invalid-feedback">Escribe un nombre de al menos 3 caracteres.</div>
-            </div>
-
-            <div class="mb-3">
-              <label for="newTaskDescriptionInput" class="form-label">Descripción</label>
-              <textarea class="form-control" id="newTaskDescriptionInput" name="descripcion" rows="3" required
-                maxlength="200" placeholder="Qué vas a hacer y cuándo cuenta como terminada"
-                aria-describedby="ayuda-descripcion error-descripcion"></textarea>
-              <div id="ayuda-descripcion" class="form-text">Máximo 200 caracteres.</div>
-              <div id="error-descripcion" class="invalid-feedback">Escribe una descripción.</div>
-            </div>
-
-            <div class="row g-3 mb-3">
-              <div class="col-sm-6 col-lg-12 col-xl-6">
-                <label for="newTaskDateInput" class="form-label">Fecha de entrega</label>
-                <input type="date" class="form-control" id="newTaskDateInput" name="fechaEntrega" required
-                  aria-describedby="error-fecha">
-                <div id="error-fecha" class="invalid-feedback">Elige la fecha de entrega.</div>
-              </div>
-              <div class="col-sm-6 col-lg-12 col-xl-6">
-                <label for="newTaskStatusSelect" class="form-label">Estado</label>
-                <select class="form-select" id="newTaskStatusSelect" name="estado" required aria-describedby="error-estado">
-                  <option value="" selected disabled>Elige un estado</option>
-                  <option value="PORHACER">Por hacer</option>
-                  <option value="DONE">Completada</option>
-                </select>
-                <div id="error-estado" class="invalid-feedback">Elige el estado de la tarea.</div>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="newTaskCategorySelect" class="form-label">Categoría</label>
-              <select class="form-select" id="newTaskCategorySelect" name="categoria">
-                <option value="trabajo">Trabajo</option>
-                <option value="estudio">Estudio</option>
-                <option value="personal">Personal</option>
-              </select>
-            </div>
-
-            <fieldset class="mb-4">
-              <legend class="form-label">Prioridad</legend>
-              <div class="prioridades" role="group">
-                <input type="radio" class="btn-check" name="prioridad" id="prioridad-baja" value="baja">
-                <label class="btn btn-prioridad btn-prioridad-baja" for="prioridad-baja">Baja</label>
-
-                <input type="radio" class="btn-check" name="prioridad" id="prioridad-media" value="media" checked>
-                <label class="btn btn-prioridad btn-prioridad-media" for="prioridad-media">Media</label>
-
-                <input type="radio" class="btn-check" name="prioridad" id="prioridad-alta" value="alta">
-                <label class="btn btn-prioridad btn-prioridad-alta" for="prioridad-alta">Alta</label>
-              </div>
-            </fieldset>
-
-            <!-- Alertas de Bootstrap: ocultas al cargar, app.js las muestra según el resultado -->
-            <div id="newTaskErrorAlert" class="alert alert-danger alerta-form d-none" role="alert">
-              <p class="alerta-titulo">Revisa estos campos antes de agregar la tarea:</p>
-              <ul id="newTaskErrorList" class="alerta-lista"></ul>
-            </div>
-            <div id="newTaskSuccessAlert" class="alert alert-success alerta-form d-none" role="status">
-              Tarea agregada.
-            </div>
-
-            <button type="submit" class="btn btn-lampara w-100">
-              <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar tarea
-            </button>
-          </form>
-        </section>
-      </div>
-
-      <!-- CUADERNO: la lista de tareas -->
-      <div class="col-lg-8">
-        <section class="cuaderno" aria-labelledby="titulo-tareas">
-          <div class="cuaderno-encabezado">
-            <h2 id="titulo-tareas" class="cuaderno-titulo">Mis tareas</h2>
-
-            <div class="filtros" role="group" aria-label="Filtrar tareas">
-              <input type="radio" class="btn-check" name="filtro" id="filtro-todas" checked>
-              <label class="btn btn-filtro" for="filtro-todas">Todas</label>
-
-              <input type="radio" class="btn-check" name="filtro" id="filtro-pendientes">
-              <label class="btn btn-filtro" for="filtro-pendientes">Pendientes</label>
-
-              <input type="radio" class="btn-check" name="filtro" id="filtro-completadas">
-              <label class="btn btn-filtro" for="filtro-completadas">Completadas</label>
-            </div>
-          </div>
-
-          <!-- Lista de tareas: taskManager.render() la llena con una Card de Bootstrap por tarea,
-               a partir de lo guardado en localStorage -->
-          <ul id="tasksList" class="tareas list-unstyled"></ul>
-
-          <p class="vacio vacio-todas">El cuaderno está en blanco. Escribe tu primera tarea en el formulario.</p>
-          <p class="vacio vacio-pendientes">No te queda nada pendiente. Agrega una tarea nueva cuando quieras.</p>
-          <p class="vacio vacio-completadas">Todavía no has completado ninguna. Toca el botón de una tarea al terminarla.</p>
-
-          <!-- El conteo lo hace CSS con contadores, así funciona sin JavaScript -->
-          <p class="progreso"></p>
-        </section>
-      </div>
-
+      <button id="lofi-siguiente" class="boton-redondo" type="button" aria-label="Siguiente canción lo-fi">
+        <svg class="icono" aria-hidden="true"><use href="#i-skip-forward"></use></svg>
+      </button>
+      <button class="boton-redondo" type="button" popovertarget="panel-sonido" popovertargetaction="hide" aria-label="Cerrar sonido de fondo">
+        <svg class="icono" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
     </div>
-  </main>
 
-  <footer class="container-xl pie">
-    <p>Escampa es el proyecto individual de Jonathan Lozano en el bootcamp Full Stack Java de Generation Colombia.</p>
-  </footer>
+    <div class="mezclador">
+      <div class="canal">
+        <input type="range" class="fader" id="vol-lluvia" min="0" max="100" value="0">
+        <label for="vol-lluvia" class="canal-nombre"><svg class="icono" aria-hidden="true"><use href="#i-cloud-rain"></use></svg>Lluvia</label>
+        <output class="canal-valor" for="vol-lluvia">0%</output>
+      </div>
+      <div class="canal">
+        <input type="range" class="fader" id="vol-lofi" min="0" max="100" value="0">
+        <label for="vol-lofi" class="canal-nombre"><svg class="icono" aria-hidden="true"><use href="#i-headphones"></use></svg>Lo-fi</label>
+        <output class="canal-valor" for="vol-lofi">0%</output>
+      </div>
+      <div class="canal">
+        <input type="range" class="fader" id="vol-tormenta" min="0" max="100" value="0">
+        <label for="vol-tormenta" class="canal-nombre"><svg class="icono" aria-hidden="true"><use href="#i-cloud-lightning"></use></svg>Tormenta</label>
+        <output class="canal-valor" for="vol-tormenta">0%</output>
+      </div>
+      <div class="canal">
+        <input type="range" class="fader" id="vol-cafe" min="0" max="100" value="0">
+        <label for="vol-cafe" class="canal-nombre"><svg class="icono" aria-hidden="true"><use href="#i-coffee"></use></svg>Café</label>
+        <output class="canal-valor" for="vol-cafe">0%</output>
+      </div>
+      <div class="canal">
+        <input type="range" class="fader" id="vol-chimenea" min="0" max="100" value="0">
+        <label for="vol-chimenea" class="canal-nombre"><svg class="icono" aria-hidden="true"><use href="#i-flame"></use></svg>Chimenea</label>
+        <output class="canal-valor" for="vol-chimenea">0%</output>
+      </div>
+    </div>
+  </section>
 
-  <!-- Modal para confirmar antes de eliminar una tarea; index.js le pone el nombre -->
-  <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarTitulo" aria-hidden="true" data-bs-theme="dark">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content modal-escampa">
-        <div class="modal-header">
-          <h2 class="modal-title" id="modalEliminarTitulo">¿Eliminar esta tarea?</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-        </div>
-        <div class="modal-body">
-          <p><strong id="modalEliminarNombre"></strong> se borrará del cuaderno. Esta acción no se puede deshacer.</p>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-cancelar" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-confirmar-eliminar" id="confirmarEliminar">
-            <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar tarea
+  <main>
+
+    <!-- CIELO: llueve una nube por tarea pendiente y amanece cuando no queda ninguna.
+         cielo.js dibuja los edificios y las nubes -->
+    <section class="cielo" aria-labelledby="titulo-cielo">
+      <div class="cielo-fondo" aria-hidden="true"></div>
+      <div class="cielo-alba" aria-hidden="true"></div>
+      <div class="cielo-resplandor" aria-hidden="true"></div>
+      <div class="ciudad ciudad-lejos" aria-hidden="true"></div>
+      <div class="sol" aria-hidden="true"></div>
+      <div class="ciudad ciudad-media" aria-hidden="true"></div>
+      <div class="ciudad ciudad-cerca" aria-hidden="true"></div>
+      <div class="calle" aria-hidden="true"></div>
+      <div class="nubes" aria-hidden="true"></div>
+      <div class="cielo-desenfoque" aria-hidden="true"></div>
+      <div class="cielo-fundido" aria-hidden="true"></div>
+
+      <div class="cielo-contenido">
+        <h1 id="titulo-cielo" class="cielo-titulo">
+          <span class="escrito-lluvia"><span>Llueve. Buen momento</span> <span>para avanzar.</span></span>
+          <span class="escrito-escampo"><span>Escampó.</span> <span>Terminaste todo.</span></span>
+        </h1>
+        <p class="cielo-resumen">Cada tarea que completes aclara un poco el cielo.</p>
+
+        <!-- Temporizador pomodoro; en el celular está en la barra de abajo -->
+        <div class="enfoque d-none d-lg-flex">
+          <button class="boton-accion walkman-play" type="button">
+            <svg class="icono icono-relleno icono-play" aria-hidden="true"><use href="#i-play"></use></svg>
+            <svg class="icono icono-relleno icono-pausa" aria-hidden="true"><use href="#i-pause"></use></svg>
+            <span class="walkman-play-texto">Empezar 25 min de enfoque</span>
+          </button>
+          <div class="reloj">
+            <svg class="icono" aria-hidden="true"><use href="#i-alarm-clock"></use></svg>
+            <span class="walkman-tiempo">25:00</span>
+            <span class="walkman-estado">Enfoque en pausa</span>
+          </div>
+          <button class="boton-cristal boton-cuadrado walkman-reiniciar" type="button" aria-label="Reiniciar temporizador">
+            <svg class="icono" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg>
           </button>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- taskManager.js va primero porque index.js usa la clase TaskManager -->
-  <!-- JavaScript de Bootstrap: lo necesita el modal de confirmación -->
+    <!-- CUADERNO: formulario y lista de tareas en dos hojas -->
+    <div class="cuaderno">
+      <div class="cuaderno-interior">
+        <div class="cuaderno-hojas">
+
+          <!-- En pantallas grandes es parte de la página; en el celular se abre desde abajo (offcanvas de Bootstrap) -->
+          <div id="panel-nueva-tarea" class="panel-form offcanvas-lg offcanvas-bottom" tabindex="-1" aria-labelledby="titulo-form">
+            <div class="offcanvas-header">
+              <span class="agarre" aria-hidden="true"></span>
+              <button class="boton-redondo" type="button" data-bs-dismiss="offcanvas" data-bs-target="#panel-nueva-tarea" aria-label="Cerrar formulario">
+                <svg class="icono" aria-hidden="true"><use href="#i-x"></use></svg>
+              </button>
+            </div>
+            <div class="offcanvas-body">
+              <section class="hoja hoja-form" aria-labelledby="titulo-form">
+                <h2 id="titulo-form" class="hoja-titulo">Nueva tarea</h2>
+
+                <!-- novalidate: la validación la hace index.js para mostrar la alerta de Bootstrap.
+                     required, minlength y min siguen sirviendo para marcar un campo al salir de él -->
+                <form id="newTaskForm" class="ficha-campos" novalidate>
+                  <div>
+                    <label for="newTaskNameInput" class="etiqueta">Nombre</label>
+                    <input type="text" class="campo" id="newTaskNameInput" name="nombre" required minlength="3" maxlength="60"
+                      placeholder="Ej.: Maquetar el encabezado" aria-describedby="ayuda-nombre" data-error="error-nombre">
+                    <p id="ayuda-nombre" class="ayuda">Entre 3 y 60 caracteres.</p>
+                    <p id="error-nombre" class="error-campo">Escribe un nombre de al menos 3 caracteres.</p>
+                  </div>
+
+                  <div>
+                    <label for="newTaskDescriptionInput" class="etiqueta">Descripción</label>
+                    <textarea class="campo" id="newTaskDescriptionInput" name="descripcion" rows="3" required maxlength="200"
+                      placeholder="Qué vas a hacer y cuándo cuenta como terminada" aria-describedby="ayuda-descripcion"
+                      data-error="error-descripcion"></textarea>
+                    <p id="ayuda-descripcion" class="ayuda">Máximo 200 caracteres.</p>
+                    <p id="error-descripcion" class="error-campo">Escribe una descripción.</p>
+                  </div>
+
+                  <div class="fila-campos">
+                    <div>
+                      <label for="newTaskDateInput" class="etiqueta">Fecha de entrega</label>
+                      <input type="date" class="campo" id="newTaskDateInput" name="fechaEntrega" required data-error="error-fecha">
+                      <p id="error-fecha" class="error-campo">Elige una fecha de hoy en adelante.</p>
+                    </div>
+                    <div>
+                      <label for="newTaskStatusSelect" class="etiqueta">Estado</label>
+                      <!-- Select personalizable (appearance: base-select): donde no existe queda el select del sistema
+                           y las opciones muestran solo su texto -->
+                      <select class="campo campo-select" id="newTaskStatusSelect" name="estado" required data-error="error-estado">
+                        <button type="button"><selectedcontent></selectedcontent></button>
+                        <option value="" selected disabled>Elige un estado</option>
+                        <option value="PORHACER"><span class="punto punto-porhacer" aria-hidden="true"></span>Por hacer</option>
+                        <option value="DONE"><span class="punto punto-hecha" aria-hidden="true"></span>Completada</option>
+                      </select>
+                      <p id="error-estado" class="error-campo">Elige el estado de la tarea.</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="newTaskCategorySelect" class="etiqueta">Categoría</label>
+                    <select class="campo campo-select" id="newTaskCategorySelect" name="categoria">
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="trabajo"><svg class="icono" aria-hidden="true"><use href="#i-briefcase"></use></svg>Trabajo</option>
+                      <option value="estudio"><svg class="icono" aria-hidden="true"><use href="#i-graduation-cap"></use></svg>Estudio</option>
+                      <option value="personal"><svg class="icono" aria-hidden="true"><use href="#i-user"></use></svg>Personal</option>
+                    </select>
+                  </div>
+
+                  <fieldset>
+                    <legend class="etiqueta">Prioridad</legend>
+                    <div class="prioridades">
+                      <input type="radio" class="btn-check" name="prioridad" id="prioridad-baja" value="baja">
+                      <label class="chip-prioridad chip-baja" for="prioridad-baja">Baja</label>
+
+                      <input type="radio" class="btn-check" name="prioridad" id="prioridad-media" value="media" checked>
+                      <label class="chip-prioridad chip-media" for="prioridad-media">Media</label>
+
+                      <input type="radio" class="btn-check" name="prioridad" id="prioridad-alta" value="alta">
+                      <label class="chip-prioridad chip-alta" for="prioridad-alta">Alta</label>
+                    </div>
+                  </fieldset>
+
+                  <!-- Alertas de Bootstrap: ocultas al cargar, index.js las muestra según el resultado -->
+                  <div id="newTaskErrorAlert" class="alert alert-danger alerta-form d-none" role="alert">
+                    <p class="alerta-titulo">Revisa estos campos antes de agregar la tarea:</p>
+                    <ul id="newTaskErrorList" class="alerta-lista"></ul>
+                  </div>
+                  <div id="newTaskSuccessAlert" class="alert alert-success alerta-form d-none" role="status">
+                    Tarea agregada.
+                  </div>
+
+                  <button type="submit" class="boton-accion">
+                    <svg class="icono icono-grueso" aria-hidden="true"><use href="#i-plus"></use></svg>
+                    Agregar tarea
+                  </button>
+                </form>
+              </section>
+            </div>
+          </div>
+
+          <div class="espiral" aria-hidden="true"></div>
+
+          <section class="hoja hoja-lista" aria-labelledby="titulo-tareas">
+            <div class="lista-encabezado">
+              <div class="lista-titulo-grupo">
+                <h2 id="titulo-tareas" class="hoja-titulo">Mis tareas</h2>
+                <!-- index.js dibuja una rayita por tarea hecha y escribe el conteo -->
+                <p class="conteo"><span class="rayitas" aria-hidden="true"></span><span class="conteo-texto"></span></p>
+              </div>
+
+              <div class="filtros" role="group" aria-label="Filtrar tareas">
+                <input type="radio" class="btn-check" name="filtro" id="filtro-todas" checked>
+                <label class="chip-filtro" for="filtro-todas">Todas</label>
+
+                <input type="radio" class="btn-check" name="filtro" id="filtro-pendientes">
+                <label class="chip-filtro" for="filtro-pendientes">Pendientes</label>
+
+                <input type="radio" class="btn-check" name="filtro" id="filtro-completadas">
+                <label class="chip-filtro" for="filtro-completadas">Completadas</label>
+              </div>
+            </div>
+
+            <!-- Lista de tareas: taskManager.render() la llena con una Card de Bootstrap por tarea,
+                 a partir de lo guardado en localStorage -->
+            <ul id="tasksList" class="tareas list-unstyled"></ul>
+
+            <p class="vacio vacio-todas">El cuaderno está en blanco. Escribe tu primera tarea en el formulario.</p>
+            <p class="vacio vacio-pendientes">No te queda nada pendiente. Agrega una tarea nueva cuando quieras.</p>
+            <p class="vacio vacio-completadas">Todavía no has completado ninguna. Toca la casilla de una tarea al terminarla.</p>
+          </section>
+        </div>
+
+        <footer class="pie">
+          <p>Escampa es el proyecto individual de Jonathan Lozano en el bootcamp Full Stack Java de Generation Colombia.</p>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <!-- Barra del celular: temporizador, sonido y el botón que abre el formulario -->
+  <section class="barra-movil d-lg-none" aria-label="Temporizador, sonido y nueva tarea">
+    <button class="boton-play-redondo walkman-play" type="button" aria-label="Empezar 25 min de enfoque">
+      <svg class="icono icono-relleno icono-play" aria-hidden="true"><use href="#i-play"></use></svg>
+      <svg class="icono icono-relleno icono-pausa" aria-hidden="true"><use href="#i-pause"></use></svg>
+    </button>
+    <div class="barra-movil-reloj">
+      <p class="walkman-tiempo">25:00</p>
+      <p class="walkman-estado">Enfoque en pausa</p>
+    </div>
+    <button class="boton-redondo" type="button" popovertarget="panel-sonido" aria-label="Sonido de fondo">
+      <svg class="icono" aria-hidden="true"><use href="#i-music-2"></use></svg>
+    </button>
+    <button class="boton-accion" type="button" data-bs-toggle="offcanvas" data-bs-target="#panel-nueva-tarea" aria-controls="panel-nueva-tarea">
+      <svg class="icono icono-grueso" aria-hidden="true"><use href="#i-plus"></use></svg>
+      Nueva tarea
+    </button>
+  </section>
+
+  <!-- Confirmación antes de eliminar una tarea; index.js le pone el nombre.
+       Cada botón cierra el diálogo y deja su value en returnValue -->
+  <dialog id="dialogo-eliminar" class="dialogo" aria-labelledby="dialogo-eliminar-titulo">
+    <form method="dialog">
+      <h2 id="dialogo-eliminar-titulo">¿Eliminar esta tarea?</h2>
+      <p><strong id="dialogo-eliminar-nombre"></strong> se borrará del cuaderno. Esta acción no se puede deshacer.</p>
+      <div class="dialogo-acciones">
+        <button class="boton-secundario" value="cancelar" autofocus>Cancelar</button>
+        <button class="boton-peligro" value="eliminar">
+          <svg class="icono" aria-hidden="true"><use href="#i-trash-2"></use></svg>
+          Eliminar tarea
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- JavaScript de Bootstrap: lo necesita el offcanvas del formulario en el celular -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- taskManager.js va primero porque los demás usan la clase TaskManager y leerFecha() -->
   <script src="js/taskManager.js"></script>
+  <script src="js/cielo.js"></script>
   <script src="js/index.js"></script>
   <script src="js/walkman.js"></script>
+  <script src="js/tema.js"></script>
 </body>
 
 </html>

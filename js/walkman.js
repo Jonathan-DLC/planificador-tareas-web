@@ -8,12 +8,15 @@
      canciones que suenan una tras otra y se pueden saltar.
    - Temporizador: el botón de play lo inicia o lo pausa.
      25 minutos de enfoque y 5 de descanso, con una campanita al cambiar.
+     Hay un juego de controles en el cielo y otro en la barra del
+     celular: todos muestran el mismo tiempo.
    ========================================================= */
 
-const walkmanPlay = document.querySelector('.walkman-play');
+const walkmanPlays = document.querySelectorAll('.walkman-play');
 const walkmanReiniciar = document.querySelector('.walkman-reiniciar');
-const walkmanTiempo = document.querySelector('.walkman-tiempo');
-const walkmanEstado = document.querySelector('.walkman-estado');
+const walkmanTiempos = document.querySelectorAll('.walkman-tiempo');
+const walkmanEstados = document.querySelectorAll('.walkman-estado');
+const resumenesSonido = document.querySelectorAll('.resumen-sonido');
 
 const DURACION = { enfoque: 25 * 60, descanso: 5 * 60 };
 const TITULO_PAGINA = document.title;
@@ -50,7 +53,8 @@ const canales = Object.keys(PISTAS).map((nombre) => {
 
   const deslizador = document.querySelector(`#vol-${nombre}`);
   const etiqueta = document.querySelector(`label[for="vol-${nombre}"]`).textContent.trim();
-  const canal = { nombre, etiqueta, audio, deslizador, pistas: PISTAS[nombre], indice: 0, falta: false };
+  const valor = document.querySelector(`output[for="vol-${nombre}"]`);
+  const canal = { nombre, etiqueta, audio, deslizador, valor, pistas: PISTAS[nombre], indice: 0, falta: false };
 
   ponerPista(canal, 0);
 
@@ -70,6 +74,7 @@ const canales = Object.keys(PISTAS).map((nombre) => {
     deslizador.closest('.canal').classList.add('canal-sin-audio');
     deslizador.closest('.canal').title = `Faltan los archivos de ${etiqueta} en audio/`;
     pintarPantalla();
+    pintarResumenSonido();
   });
 
   return canal;
@@ -106,6 +111,7 @@ lofiSiguiente.addEventListener('click', () => {
 function actualizarCanal(canal) {
   const volumen = canal.deslizador.value / 100;
   canal.audio.volume = volumen;
+  canal.valor.textContent = `${canal.deslizador.value}%`;
 
   // Suena mientras su volumen esté sobre 0; en 0 se pausa para no gastar datos ni batería
   if (volumen > 0 && !canal.falta) {
@@ -113,6 +119,22 @@ function actualizarCanal(canal) {
   } else {
     canal.audio.pause();
   }
+  pintarResumenSonido();
+}
+
+// El botón Sonido dice qué está sonando: "apagado", "lluvia y lo-fi" o "lluvia, lo-fi y 2 más"
+function pintarResumenSonido() {
+  const sonando = canales
+    .filter((canal) => canal.deslizador.value > 0 && !canal.falta)
+    .map((canal) => canal.etiqueta.toLowerCase());
+
+  let texto = 'apagado';
+  if (sonando.length > 2) texto = `${sonando.slice(0, 2).join(', ')} y ${sonando.length - 2} más`;
+  else if (sonando.length > 0) texto = sonando.join(' y ');
+
+  resumenesSonido.forEach((resumen) => {
+    resumen.textContent = texto;
+  });
 }
 
 for (const canal of canales) {
@@ -158,11 +180,30 @@ function formatear(segundos) {
 function pintarPantalla() {
   const nombreModo = modo === 'enfoque' ? 'Enfoque' : 'Descanso';
   const faltantes = canales.filter((canal) => canal.falta).map((canal) => canal.etiqueta);
-
-  walkmanTiempo.textContent = formatear(segundosRestantes);
-  walkmanEstado.textContent = faltantes.length
+  const estado = faltantes.length
     ? `Faltan audios: ${faltantes.join(', ')}`
     : corriendo ? nombreModo : `${nombreModo} en pausa`;
+
+  const sinEmpezar = !corriendo && modo === 'enfoque' && segundosRestantes === DURACION.enfoque;
+  let accion = `Seguir ${modo}`;
+  if (corriendo) accion = `Pausar ${modo}`;
+  else if (sinEmpezar) accion = 'Empezar 25 min de enfoque';
+
+  walkmanTiempos.forEach((tiempo) => {
+    tiempo.textContent = formatear(segundosRestantes);
+  });
+  walkmanEstados.forEach((elemento) => {
+    elemento.textContent = estado;
+  });
+
+  // El botón del cielo dice la acción en su texto; el de la barra del celular, solo en aria-label.
+  // data-corriendo hace que el CSS muestre el ícono de pausa
+  walkmanPlays.forEach((boton) => {
+    boton.dataset.corriendo = corriendo;
+    const texto = boton.querySelector('.walkman-play-texto');
+    if (texto) texto.textContent = accion;
+    else boton.setAttribute('aria-label', accion);
+  });
 
   // El tiempo en la pestaña sirve para verlo desde otra ventana
   document.title = corriendo ? `${formatear(segundosRestantes)} ${nombreModo}: Escampa` : TITULO_PAGINA;
@@ -187,27 +228,23 @@ function iniciarTemporizador() {
   corriendo = true;
   finDelPeriodo = Date.now() + segundosRestantes * 1000;
   intervalo = setInterval(avanzarReloj, 1000);
-
-  walkmanPlay.innerHTML = '<i class="bi bi-pause-fill" aria-hidden="true"></i>';
-  walkmanPlay.setAttribute('aria-label', 'Pausar temporizador');
   pintarPantalla();
 }
 
 function pausarTemporizador() {
   corriendo = false;
   clearInterval(intervalo);
-
-  walkmanPlay.innerHTML = '<i class="bi bi-play-fill" aria-hidden="true"></i>';
-  walkmanPlay.setAttribute('aria-label', 'Iniciar temporizador');
   pintarPantalla();
 }
 
-walkmanPlay.addEventListener('click', () => {
-  if (corriendo) {
-    pausarTemporizador();
-  } else {
-    iniciarTemporizador();
-  }
+walkmanPlays.forEach((boton) => {
+  boton.addEventListener('click', () => {
+    if (corriendo) {
+      pausarTemporizador();
+    } else {
+      iniciarTemporizador();
+    }
+  });
 });
 
 // Reiniciar vuelve a 25:00 de enfoque sin cambiar si el temporizador corre o está en pausa
