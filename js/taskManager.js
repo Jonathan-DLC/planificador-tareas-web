@@ -9,6 +9,7 @@
      de una tarea a DONE.
    - Sprint 3, Tarea 8: save() y load() con las claves tasks y
      currentId de localStorage.
+   - Extra: updateTask() para editar los datos de una tarea.
    ========================================================= */
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -82,9 +83,14 @@ function createTaskHtml(id, name, description, dueDate, status, priority, catego
               <time datetime="${dueDate}">${fecha.getDate()} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}</time>${textoRelativoHtml}</span>
           </div>
         </div>
-        <button class="delete-button btn-eliminar" type="button" aria-label="Eliminar: ${nombre}">
-          ${icono('trash-2')}
-        </button>
+        <div class="tarea-acciones">
+          <button class="edit-button btn-tarea btn-editar" type="button" aria-label="Editar: ${nombre}">
+            ${icono('pencil')}
+          </button>
+          <button class="delete-button btn-tarea btn-eliminar" type="button" aria-label="Eliminar: ${nombre}">
+            ${icono('trash-2')}
+          </button>
+        </div>
       </div>
     </li>`;
 }
@@ -137,6 +143,19 @@ class TaskManager {
     }
 
     return foundTask;
+  }
+
+  // Cambia los datos de una tarea. El estado no se toca aquí:
+  // se cambia con el botón Mark As Done de la tarjeta
+  updateTask(taskId, name, description, dueDate, priority, category) {
+    const task = this.getTaskById(taskId);
+    if (!task) return;
+
+    task.name = name;
+    task.description = description;
+    task.dueDate = dueDate;
+    task.priority = priority;
+    task.category = category;
   }
 
   // localStorage solo guarda texto: las tareas se convierten a JSON

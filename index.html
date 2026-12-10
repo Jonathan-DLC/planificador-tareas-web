@@ -43,6 +43,7 @@
     <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
     <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
@@ -336,12 +337,76 @@
     </button>
   </section>
 
+  <!-- Edición de una tarea; index.js llena los campos con sus datos.
+       El estado no se edita aquí: se cambia con la casilla de la tarjeta -->
+  <dialog id="dialogo-editar" class="dialogo dialogo-form" aria-labelledby="dialogo-editar-titulo">
+    <h2 id="dialogo-editar-titulo">Editar tarea</h2>
+
+    <!-- novalidate: la validación la hace index.js con las mismas reglas de Nueva tarea -->
+    <form id="editTaskForm" class="ficha-campos" novalidate>
+      <div>
+        <label for="editTaskNameInput" class="etiqueta">Nombre</label>
+        <input type="text" class="campo" id="editTaskNameInput" name="nombre" required minlength="3" maxlength="60"
+          aria-describedby="edit-ayuda-nombre" data-error="edit-error-nombre" autofocus>
+        <p id="edit-ayuda-nombre" class="ayuda">Entre 3 y 60 caracteres.</p>
+        <p id="edit-error-nombre" class="error-campo">Escribe un nombre de al menos 3 caracteres.</p>
+      </div>
+
+      <div>
+        <label for="editTaskDescriptionInput" class="etiqueta">Descripción</label>
+        <textarea class="campo" id="editTaskDescriptionInput" name="descripcion" rows="3" required maxlength="200"
+          aria-describedby="edit-ayuda-descripcion" data-error="edit-error-descripcion"></textarea>
+        <p id="edit-ayuda-descripcion" class="ayuda">Máximo 200 caracteres.</p>
+        <p id="edit-error-descripcion" class="error-campo">Escribe una descripción.</p>
+      </div>
+
+      <div class="fila-campos">
+        <div>
+          <label for="editTaskDateInput" class="etiqueta">Fecha de entrega</label>
+          <input type="date" class="campo" id="editTaskDateInput" name="fechaEntrega" required data-error="edit-error-fecha">
+          <p id="edit-error-fecha" class="error-campo">Elige una fecha de hoy en adelante.</p>
+        </div>
+        <div>
+          <label for="editTaskCategorySelect" class="etiqueta">Categoría</label>
+          <select class="campo campo-select" id="editTaskCategorySelect" name="categoria">
+            <button type="button"><selectedcontent></selectedcontent></button>
+            <option value="trabajo"><svg class="icono" aria-hidden="true"><use href="#i-briefcase"></use></svg>Trabajo</option>
+            <option value="estudio"><svg class="icono" aria-hidden="true"><use href="#i-graduation-cap"></use></svg>Estudio</option>
+            <option value="personal"><svg class="icono" aria-hidden="true"><use href="#i-user"></use></svg>Personal</option>
+          </select>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend class="etiqueta">Prioridad</legend>
+        <div class="prioridades">
+          <input type="radio" class="btn-check" name="editPrioridad" id="edit-prioridad-baja" value="baja">
+          <label class="chip-prioridad chip-baja" for="edit-prioridad-baja">Baja</label>
+
+          <input type="radio" class="btn-check" name="editPrioridad" id="edit-prioridad-media" value="media">
+          <label class="chip-prioridad chip-media" for="edit-prioridad-media">Media</label>
+
+          <input type="radio" class="btn-check" name="editPrioridad" id="edit-prioridad-alta" value="alta">
+          <label class="chip-prioridad chip-alta" for="edit-prioridad-alta">Alta</label>
+        </div>
+      </fieldset>
+
+      <div class="dialogo-acciones">
+        <button type="button" class="boton-secundario" id="cancelarEditar">Cancelar</button>
+        <button type="submit" class="boton-accion">
+          <svg class="icono icono-grueso" aria-hidden="true"><use href="#i-check"></use></svg>
+          Guardar cambios
+        </button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Confirmación antes de eliminar una tarea; index.js le pone el nombre.
        Cada botón cierra el diálogo y deja su value en returnValue -->
   <dialog id="dialogo-eliminar" class="dialogo" aria-labelledby="dialogo-eliminar-titulo">
     <form method="dialog">
       <h2 id="dialogo-eliminar-titulo">¿Eliminar esta tarea?</h2>
-      <p><strong id="dialogo-eliminar-nombre"></strong> se borrará del cuaderno. Esta acción no se puede deshacer.</p>
+      <p class="dialogo-texto"><strong id="dialogo-eliminar-nombre"></strong> se borrará del cuaderno. Esta acción no se puede deshacer.</p>
       <div class="dialogo-acciones">
         <button class="boton-secundario" value="cancelar" autofocus>Cancelar</button>
         <button class="boton-peligro" value="eliminar">

@@ -1,5 +1,8 @@
 /* =========================================================
    ESCAMPA · Lógica de la página
+   - Extra: editar una tarea en un diálogo y confirmar antes de eliminarla.
+   - Sprint 3, Tareas 7 y 8: actualizar el estado a DONE con
+     getTaskById(), y load() y render() al iniciar.
    - Sprint 2, Tarea 6: eliminar tareas y guardarlas en
      localStorage para que sigan ahí al recargar.
    - Sprint 2, Tarea 5: el formulario registra tareas con
@@ -92,12 +95,20 @@ document.body.dataset.listo = '';
 console.log(taskManager.tasks);
 
 // ---------------------------------------------------------
-// Completar y eliminar tareas
+// Acciones de las tarjetas: completar, editar y eliminar
 // ---------------------------------------------------------
 
 const listaTareas = document.querySelector('#tasksList');
 const filtroTodas = document.querySelector('#filtro-todas');
 const filtroCompletadas = document.querySelector('#filtro-completadas');
+
+// Devuelve el id de la tarea a la que pertenece un botón de su tarjeta
+function idDeLaTarjeta(boton) {
+  // La tarjeta (el elemento con data-task-id) está varios niveles arriba del botón
+  const parentTask = boton.closest('[data-task-id]');
+  // dataset entrega el id como texto: se pasa a número para compararlo con task.id
+  return Number(parentTask.dataset.taskId);
+}
 
 // render() dibuja la tarjeta ya en su estado final, y así no se vería el tachado.
 // Se le pone un instante el estado anterior y se vuelve al nuevo para que la transición se anime
@@ -116,13 +127,11 @@ function animarCambioDeEstado(taskId, hecha) {
 listaTareas.addEventListener('click', (event) => {
   // closest() encuentra el botón aunque el clic caiga sobre su ícono
   const botonHecha = event.target.closest('.done-button');
+  const botonEditar = event.target.closest('.edit-button');
   const botonEliminar = event.target.closest('.delete-button');
 
   if (botonHecha) {
-    // La tarjeta (el elemento con data-task-id) está varios niveles arriba del botón
-    const parentTask = botonHecha.closest('[data-task-id]');
-    // dataset entrega el id como texto: se pasa a número para compararlo con task.id
-    const taskId = Number(parentTask.dataset.taskId);
+    const taskId = idDeLaTarjeta(botonHecha);
     const task = taskManager.getTaskById(taskId);
 
     // Funciona como interruptor: marca la tarea como DONE o la devuelve a PORHACER
@@ -133,13 +142,12 @@ listaTareas.addEventListener('click', (event) => {
     console.log('Tarea actualizada:', task);
   }
 
-  if (botonEliminar) {
-    // La tarjeta (el elemento con data-task-id) está varios niveles arriba del botón
-    const parentTask = botonEliminar.closest('[data-task-id]');
-    // dataset entrega el id como texto: se pasa a número para compararlo con task.id
-    const taskId = Number(parentTask.dataset.taskId);
+  if (botonEditar) {
+    abrirEdicion(idDeLaTarjeta(botonEditar));
+  }
 
-    pedirConfirmacionParaEliminar(taskId);
+  if (botonEliminar) {
+    pedirConfirmacionParaEliminar(idDeLaTarjeta(botonEliminar));
   }
 });
 
@@ -176,49 +184,12 @@ dialogoEliminar.addEventListener('close', () => {
 });
 
 // ---------------------------------------------------------
-// Validación del formulario
+// Validación, compartida por Nueva tarea y Editar tarea
 // ---------------------------------------------------------
 
-// Campos del formulario
-const newTaskForm = document.querySelector('#newTaskForm');
-const newTaskNameInput = document.querySelector('#newTaskNameInput');
-const newTaskDescriptionInput = document.querySelector('#newTaskDescriptionInput');
-const newTaskDateInput = document.querySelector('#newTaskDateInput');
-const newTaskStatusSelect = document.querySelector('#newTaskStatusSelect');
-const newTaskCategorySelect = document.querySelector('#newTaskCategorySelect');
-
-// El calendario no deja elegir días anteriores a hoy
-newTaskDateInput.min = fechaDentroDe(0);
-
-// Alertas
-const newTaskErrorAlert = document.querySelector('#newTaskErrorAlert');
-const newTaskErrorList = document.querySelector('#newTaskErrorList');
-const newTaskSuccessAlert = document.querySelector('#newTaskSuccessAlert');
-
-// Relaciona cada dato con su campo, para marcar en rojo el que tenga error
-const camposPorDato = {
-  nombre: newTaskNameInput,
-  descripcion: newTaskDescriptionInput,
-  fechaEntrega: newTaskDateInput,
-  estado: newTaskStatusSelect
-};
-
-function leerFormulario() {
-  return {
-    nombre: newTaskNameInput.value,
-    descripcion: newTaskDescriptionInput.value,
-    fechaEntrega: newTaskDateInput.value,
-    estado: newTaskStatusSelect.value,
-    categoria: newTaskCategorySelect.value,
-    prioridad: newTaskForm.querySelector('input[name="prioridad"]:checked').value
-  };
-}
-
-/**
- * Revisa los datos del formulario y devuelve si son válidos
- * junto con la lista de errores encontrados.
- */
-function validFormFieldInput(data) {
+// Reglas de los datos que tienen los dos formularios.
+// fechaOriginal: al editar se acepta conservar la fecha que la tarea ya tenía, aunque haya pasado
+function validarDatosTarea(data, fechaOriginal = '') {
   const errores = [];
   const nombre = data.nombre.trim();
 
@@ -236,9 +207,19 @@ function validFormFieldInput(data) {
   // Las fechas "AAAA-MM-DD" se pueden comparar como texto
   if (data.fechaEntrega === '') {
     errores.push({ dato: 'fechaEntrega', mensaje: 'Elige la fecha de entrega.' });
-  } else if (data.fechaEntrega < fechaDentroDe(0)) {
+  } else if (data.fechaEntrega < fechaDentroDe(0) && data.fechaEntrega !== fechaOriginal) {
     errores.push({ dato: 'fechaEntrega', mensaje: 'La fecha de entrega no puede ser anterior a hoy.' });
   }
+
+  return errores;
+}
+
+/**
+ * Revisa los datos del formulario Nueva tarea y devuelve si son válidos
+ * junto con la lista de errores encontrados.
+ */
+function validFormFieldInput(data) {
+  const errores = validarDatosTarea(data);
 
   if (data.estado === '') {
     errores.push({ dato: 'estado', mensaje: 'Elige el estado de la tarea.' });
@@ -284,7 +265,7 @@ function anunciarError(campo) {
 }
 
 // Un campo está en error si el navegador lo marca con :user-invalid (al salir de él
-// sin completarlo) o si validFormFieldInput() lo marcó con .is-invalid al enviar
+// sin completarlo) o si la validación lo marcó con .is-invalid al enviar
 function sincronizarError(campo, anunciar = false) {
   const invalido = campo.matches(':user-invalid') || campo.classList.contains('is-invalid');
   campo.setAttribute('aria-invalid', invalido);
@@ -305,29 +286,79 @@ function sincronizarError(campo, anunciar = false) {
   }
 }
 
-function marcarCampos(errores) {
-  const datosConError = errores.map((error) => error.dato);
+// Marca en rojo los campos con error y escribe su mensaje debajo.
+// campos relaciona cada dato con su input; el mensaje va en el elemento de su data-error
+function marcarCampos(campos, errores) {
+  for (const [dato, campo] of Object.entries(campos)) {
+    const error = errores.find((item) => item.dato === dato);
+    campo.classList.toggle('is-invalid', Boolean(error));
+    if (error) document.getElementById(campo.dataset.error).textContent = error.mensaje;
 
-  for (const [dato, campo] of Object.entries(camposPorDato)) {
-    campo.classList.toggle('is-invalid', datosConError.includes(dato));
-  }
-
-  // El mensaje del nombre y el de la fecha cambian según el error
-  const errorNombre = errores.find((error) => error.dato === 'nombre');
-  if (errorNombre) {
-    document.querySelector('#error-nombre').textContent = errorNombre.mensaje;
-  }
-
-  const errorFecha = errores.find((error) => error.dato === 'fechaEntrega');
-  if (errorFecha) {
-    document.querySelector('#error-fecha').textContent = errorFecha.mensaje;
-  }
-
-  // Tras enviar no se anuncia: el foco va al primer campo con error y su mensaje se lee con él
-  for (const campo of Object.values(camposPorDato)) {
-    if (campo.classList.contains('is-invalid')) camposAnunciados.add(campo);
+    // Tras enviar no se anuncia: el foco va al primer campo con error y su mensaje se lee con él
+    if (error) camposAnunciados.add(campo);
     sincronizarError(campo);
   }
+}
+
+// Al corregir un campo se le quita la marca roja; al salir de un campo sin completarlo,
+// el navegador lo marca y aquí se anuncia el error
+function vigilarCampos(campos, alCorregir) {
+  for (const campo of Object.values(campos)) {
+    const evento = campo.tagName === 'SELECT' || campo.type === 'date' ? 'change' : 'input';
+    sincronizarError(campo);
+
+    campo.addEventListener(evento, () => {
+      campo.classList.remove('is-invalid');
+      sincronizarError(campo, evento === 'change');
+      if (alCorregir) alCorregir();
+    });
+    campo.addEventListener('blur', () => sincronizarError(campo, true));
+  }
+}
+
+// Chrome 156 no redibuja <selectedcontent> al reiniciar un select cuya opción por
+// defecto está deshabilitada ("Elige un estado"); asignar selectedIndex lo obliga
+function redibujarSelects(formulario) {
+  for (const select of formulario.querySelectorAll('select')) {
+    select.selectedIndex = select.selectedIndex;
+  }
+}
+
+// ---------------------------------------------------------
+// Formulario Nueva tarea
+// ---------------------------------------------------------
+
+const newTaskForm = document.querySelector('#newTaskForm');
+const newTaskNameInput = document.querySelector('#newTaskNameInput');
+const newTaskDescriptionInput = document.querySelector('#newTaskDescriptionInput');
+const newTaskDateInput = document.querySelector('#newTaskDateInput');
+const newTaskStatusSelect = document.querySelector('#newTaskStatusSelect');
+const newTaskCategorySelect = document.querySelector('#newTaskCategorySelect');
+
+const newTaskErrorAlert = document.querySelector('#newTaskErrorAlert');
+const newTaskErrorList = document.querySelector('#newTaskErrorList');
+const newTaskSuccessAlert = document.querySelector('#newTaskSuccessAlert');
+
+// Relaciona cada dato con su campo, para marcar en rojo el que tenga error
+const camposNuevaTarea = {
+  nombre: newTaskNameInput,
+  descripcion: newTaskDescriptionInput,
+  fechaEntrega: newTaskDateInput,
+  estado: newTaskStatusSelect
+};
+
+// El calendario no deja elegir días anteriores a hoy
+newTaskDateInput.min = fechaDentroDe(0);
+
+function leerFormulario() {
+  return {
+    nombre: newTaskNameInput.value,
+    descripcion: newTaskDescriptionInput.value,
+    fechaEntrega: newTaskDateInput.value,
+    estado: newTaskStatusSelect.value,
+    categoria: newTaskCategorySelect.value,
+    prioridad: newTaskForm.querySelector('input[name="prioridad"]:checked').value
+  };
 }
 
 function mostrarErrores(errores) {
@@ -355,66 +386,138 @@ newTaskForm.addEventListener('submit', (evento) => {
   console.log('Datos del formulario:', data);
 
   const { esValido, errores } = validFormFieldInput(data);
-  marcarCampos(errores);
+  marcarCampos(camposNuevaTarea, errores);
 
-  if (esValido) {
-    ocultarErrores();
-
-    // Solo con datos válidos se registra la tarea en TaskManager
-    taskManager.addTask(
-      data.nombre.trim(),
-      data.descripcion.trim(),
-      data.fechaEntrega,
-      data.estado,
-      data.prioridad,
-      data.categoria
-    );
-    const tareaNueva = taskManager.tasks[taskManager.tasks.length - 1];
-    taskManager.save();
-
-    // Si está activo el filtro "Completadas", la tarea nueva (por hacer) quedaría oculta
-    if (filtroCompletadas.checked) filtroTodas.checked = true;
-    dibujarTareas();
-    console.log('Tarea agregada:', tareaNueva);
-    console.log(taskManager.tasks);
-
-    newTaskSuccessAlert.textContent = `Tarea agregada: ${tareaNueva.name}.`;
-    newTaskSuccessAlert.classList.remove('d-none');
-
-    // El formulario queda limpio para la siguiente tarea
-    newTaskForm.reset();
-    newTaskNameInput.focus();
-  } else {
+  if (!esValido) {
     mostrarErrores(errores);
     // Lleva el foco al primer campo con error para corregirlo directo
-    camposPorDato[errores[0].dato].focus();
+    camposNuevaTarea[errores[0].dato].focus();
     console.log('Formulario con errores:', errores);
+    return;
   }
+
+  ocultarErrores();
+
+  // Solo con datos válidos se registra la tarea en TaskManager
+  taskManager.addTask(
+    data.nombre.trim(),
+    data.descripcion.trim(),
+    data.fechaEntrega,
+    data.estado,
+    data.prioridad,
+    data.categoria
+  );
+  const tareaNueva = taskManager.tasks[taskManager.tasks.length - 1];
+  taskManager.save();
+
+  // Si está activo el filtro "Completadas", la tarea nueva (por hacer) quedaría oculta
+  if (filtroCompletadas.checked) filtroTodas.checked = true;
+  dibujarTareas();
+  console.log('Tarea agregada:', tareaNueva);
+
+  newTaskSuccessAlert.textContent = `Tarea agregada: ${tareaNueva.name}.`;
+  newTaskSuccessAlert.classList.remove('d-none');
+
+  // El formulario queda limpio para la siguiente tarea
+  newTaskForm.reset();
+  newTaskNameInput.focus();
 });
 
-// Al corregir un campo se quita su marca roja; la alerta se actualiza en el siguiente envío.
-// Al salir de un campo sin completarlo, el navegador lo marca y aquí se anuncia el error
-for (const campo of Object.values(camposPorDato)) {
-  const evento = campo.tagName === 'SELECT' || campo.type === 'date' ? 'change' : 'input';
-  sincronizarError(campo);
-
-  campo.addEventListener(evento, () => {
-    campo.classList.remove('is-invalid');
-    sincronizarError(campo, evento === 'change');
-    newTaskSuccessAlert.classList.add('d-none');
-  });
-  campo.addEventListener('blur', () => sincronizarError(campo, true));
-}
+vigilarCampos(camposNuevaTarea, () => newTaskSuccessAlert.classList.add('d-none'));
 
 // reset() quita :user-invalid después del evento reset: los campos se revisan un instante más tarde
 newTaskForm.addEventListener('reset', () => {
   setTimeout(() => {
-    Object.values(camposPorDato).forEach((campo) => sincronizarError(campo));
-
-    // Chrome 156 no redibuja <selectedcontent> al reiniciar un select cuya opción por
-    // defecto está deshabilitada ("Elige un estado"); asignar selectedIndex lo obliga
-    for (const select of newTaskForm.querySelectorAll('select')) {
-      select.selectedIndex = select.selectedIndex;
-    }
+    Object.values(camposNuevaTarea).forEach((campo) => sincronizarError(campo));
+    redibujarSelects(newTaskForm);
   });
+});
+
+// ---------------------------------------------------------
+// Editar una tarea
+// ---------------------------------------------------------
+
+const dialogoEditar = document.querySelector('#dialogo-editar');
+const editTaskForm = document.querySelector('#editTaskForm');
+const editTaskNameInput = document.querySelector('#editTaskNameInput');
+const editTaskDescriptionInput = document.querySelector('#editTaskDescriptionInput');
+const editTaskDateInput = document.querySelector('#editTaskDateInput');
+const editTaskCategorySelect = document.querySelector('#editTaskCategorySelect');
+
+const camposEditarTarea = {
+  nombre: editTaskNameInput,
+  descripcion: editTaskDescriptionInput,
+  fechaEntrega: editTaskDateInput
+};
+
+let tareaEnEdicion = null;
+
+// Llena el formulario con los datos actuales de la tarea y abre el diálogo
+function abrirEdicion(taskId) {
+  const task = taskManager.getTaskById(taskId);
+  tareaEnEdicion = taskId;
+
+  // reset() borra las marcas rojas y el :user-invalid que hayan quedado de una edición anterior
+  editTaskForm.reset();
+  marcarCampos(camposEditarTarea, []);
+
+  editTaskNameInput.value = task.name;
+  editTaskDescriptionInput.value = task.description;
+  editTaskDateInput.value = task.dueDate;
+  // Una tarea vencida puede conservar su fecha; por eso el mínimo del calendario baja hasta ella
+  editTaskDateInput.min = task.dueDate < fechaDentroDe(0) ? task.dueDate : fechaDentroDe(0);
+  editTaskCategorySelect.value = task.category;
+  editTaskForm.querySelector(`input[name="editPrioridad"][value="${task.priority}"]`).checked = true;
+  redibujarSelects(editTaskForm);
+
+  dialogoEditar.showModal();
+}
+
+editTaskForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+
+  const task = taskManager.getTaskById(tareaEnEdicion);
+  const data = {
+    nombre: editTaskNameInput.value,
+    descripcion: editTaskDescriptionInput.value,
+    fechaEntrega: editTaskDateInput.value,
+    categoria: editTaskCategorySelect.value,
+    prioridad: editTaskForm.querySelector('input[name="editPrioridad"]:checked').value
+  };
+
+  const errores = validarDatosTarea(data, task.dueDate);
+  marcarCampos(camposEditarTarea, errores);
+
+  if (errores.length > 0) {
+    camposEditarTarea[errores[0].dato].focus();
+    return;
+  }
+
+  taskManager.updateTask(
+    tareaEnEdicion,
+    data.nombre.trim(),
+    data.descripcion.trim(),
+    data.fechaEntrega,
+    data.prioridad,
+    data.categoria
+  );
+  taskManager.save();
+  dibujarTareas();
+  console.log('Tarea editada:', taskManager.getTaskById(tareaEnEdicion));
+
+  dialogoEditar.close('guardar');
+});
+
+document.querySelector('#cancelarEditar').addEventListener('click', () => dialogoEditar.close());
+
+vigilarCampos(camposEditarTarea);
+
+// Al cancelar (botón o Esc), el navegador devuelve el foco al botón Editar.
+// Al guardar, render() reemplazó ese botón: se busca el nuevo por el id de la tarea
+dialogoEditar.addEventListener('close', () => {
+  if (dialogoEditar.returnValue === 'guardar') {
+    listaTareas.querySelector(`[data-task-id="${tareaEnEdicion}"] .edit-button`)?.focus();
+  }
+  dialogoEditar.returnValue = '';
+  tareaEnEdicion = null;
 });
