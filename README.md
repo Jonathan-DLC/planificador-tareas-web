@@ -24,7 +24,7 @@ JavaScript valida el formulario y crea, completa, edita y elimina tareas. Sin cu
 - **Formulario de nueva tarea**: nombre, descripción, fecha de entrega, estado, categoría (trabajo, estudio o personal) y prioridad (baja, media o alta).
 - **Validación con JavaScript** (`js/index.js`): al enviar, la función `validFormFieldInput(data)` revisa que el nombre tenga al menos 3 caracteres, que la descripción no esté vacía, que haya una fecha de entrega y que se haya elegido un estado. Si falta algo, una alerta de Bootstrap lista lo que hay que corregir y los campos con error se marcan en rojo; si todo está bien, la alerta se oculta. Antes de enviar, un campo que se deja sin completar también muestra su error al salir de él (`:user-invalid`), y un lector de pantalla lo anuncia.
 - **Clase `TaskManager`** (`js/taskManager.js`): guarda las tareas en `tasks` y lleva un contador `currentId`.
-  - `addTask(name, description, dueDate, status)` sube el contador y agrega con `push()` una tarea con `id` consecutivo y estado inicial `PORHACER`. Acepta además la prioridad y la categoría.
+  - `addTask(name, description, dueDate, status)` sube el contador y agrega con `push()` una tarea con `id` consecutivo y el estado elegido en el formulario (`PORHACER` si no llega ninguno). Acepta además la prioridad y la categoría.
   - `deleteTask(taskId)` arma un array `newTasks` con todas las tareas menos la del id recibido y lo asigna a `tasks`.
   - `getTaskById(taskId)` recorre `tasks` y devuelve la tarea con ese id.
   - `updateTask(taskId, name, description, dueDate, priority, category)` cambia los datos de una tarea.

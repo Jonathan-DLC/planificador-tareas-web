@@ -109,14 +109,13 @@ class TaskManager {
     // El id sube antes de crear la tarea para que la primera sea la 1
     this.currentId++;
 
-    // Por regla de la actividad, toda tarea nueva empieza en PORHACER
-    // aunque llegue otro status; se completa después con el botón de la tarjeta
+    // La tarea guarda el estado elegido en el formulario; si no llega ninguno, empieza en PORHACER
     this.tasks.push({
       id: this.currentId,
       name: name,
       description: description,
       dueDate: dueDate,
-      status: 'PORHACER',
+      status: status === 'DONE' ? 'DONE' : 'PORHACER',
       priority: priority,
       category: category
     });

@@ -44,16 +44,11 @@ function fechaDentroDe(dias) {
 // La primera visita no tiene nada guardado: se cargan cinco tareas de ejemplo.
 // Si el usuario las borra, se guardan borradas y no vuelven a aparecer
 function cargarTareasDeEjemplo() {
-  taskManager.addTask('Diseñar el wireframe en Figma', 'Encabezado, formulario, lista de tareas y botones principales.', '2026-11-02', 'PORHACER', 'alta', 'trabajo');
-  taskManager.addTask('Maquetar el layout con Bootstrap', 'Encabezado y dos columnas, formulario y lista, que se apilan en el celular.', '2026-11-03', 'PORHACER', 'alta', 'trabajo');
-  taskManager.addTask('Crear la tarjeta de tarea', 'Card de Bootstrap con nombre, descripción, fecha de entrega y estado.', '2026-11-03', 'PORHACER', 'media', 'trabajo');
+  taskManager.addTask('Diseñar el wireframe en Figma', 'Encabezado, formulario, lista de tareas y botones principales.', '2026-11-02', 'DONE', 'alta', 'trabajo');
+  taskManager.addTask('Maquetar el layout con Bootstrap', 'Encabezado y dos columnas, formulario y lista, que se apilan en el celular.', '2026-11-03', 'DONE', 'alta', 'trabajo');
+  taskManager.addTask('Crear la tarjeta de tarea', 'Card de Bootstrap con nombre, descripción, fecha de entrega y estado.', '2026-11-03', 'DONE', 'media', 'trabajo');
   taskManager.addTask('Validar el formulario', 'Nombre, descripción, fecha de entrega y estado obligatorios, con alerta de Bootstrap.', fechaDentroDe(2), 'PORHACER', 'media', 'trabajo');
   taskManager.addTask('Repasar Box Model y Flexbox', 'Volver al laboratorio práctico antes de seguir maquetando.', fechaDentroDe(-1), 'PORHACER', 'baja', 'estudio');
-
-  // Las tres primeras ya están hechas
-  [1, 2, 3].forEach((id) => {
-    taskManager.getTaskById(id).status = 'DONE';
-  });
   taskManager.save();
 }
 
@@ -148,7 +143,6 @@ async function iniciar() {
   dibujarTareas();
   // Desde aquí la lista ya refleja lo guardado y el cielo puede escampar (ver styles.css)
   document.body.dataset.listo = '';
-  console.log(taskManager.tasks);
 }
 
 // ---------------------------------------------------------
@@ -157,8 +151,7 @@ async function iniciar() {
 
 async function guardarTareaNueva(datos) {
   if (modoCuenta) {
-    // Igual que addTask(): toda tarea nueva empieza en PORHACER
-    const creada = await api.crearTarea({ ...datos, status: 'PORHACER' });
+    const creada = await api.crearTarea(datos);
     taskManager.addSavedTask(creada);
     return creada;
   }
@@ -217,6 +210,7 @@ function manejarErrorDeApi(error) {
 
 const listaTareas = document.querySelector('#tasksList');
 const filtroTodas = document.querySelector('#filtro-todas');
+const filtroPendientes = document.querySelector('#filtro-pendientes');
 const filtroCompletadas = document.querySelector('#filtro-completadas');
 
 // Devuelve el id de la tarea a la que pertenece un botón de su tarjeta
@@ -265,7 +259,6 @@ listaTareas.addEventListener('click', async (event) => {
 
     dibujarTareas();
     animarCambioDeEstado(taskId, nuevoEstado === 'DONE');
-    console.log('Tarea actualizada:', taskManager.getTaskById(taskId));
   }
 
   if (botonEditar) {
@@ -308,7 +301,6 @@ dialogoEliminar.addEventListener('close', async () => {
     return;
   }
   dibujarTareas();
-  console.log('Tarea eliminada:', taskId, taskManager.tasks);
 
   // El botón que abrió el diálogo ya no existe: el foco pasa a la primera tarea
   listaTareas.querySelector('.done-button')?.focus();
@@ -516,7 +508,6 @@ newTaskForm.addEventListener('submit', async (evento) => {
   evento.preventDefault();
 
   const data = leerFormulario();
-  console.log('Datos del formulario:', data);
 
   const { esValido, errores } = validFormFieldInput(data);
   marcarCampos(camposNuevaTarea, errores);
@@ -525,7 +516,6 @@ newTaskForm.addEventListener('submit', async (evento) => {
     mostrarErrores(errores);
     // Lleva el foco al primer campo con error para corregirlo directo
     camposNuevaTarea[errores[0].dato].focus();
-    console.log('Formulario con errores:', errores);
     return;
   }
 
@@ -557,10 +547,12 @@ newTaskForm.addEventListener('submit', async (evento) => {
     newTaskSubmitButton.disabled = false;
   }
 
-  // Si está activo el filtro "Completadas", la tarea nueva (por hacer) quedaría oculta
-  if (filtroCompletadas.checked) filtroTodas.checked = true;
+  // Si el filtro activo ocultaría la tarea nueva, se vuelve a "Todas" para que se vea
+  const nuevaHecha = tareaNueva.status === 'DONE';
+  if ((nuevaHecha && filtroPendientes.checked) || (!nuevaHecha && filtroCompletadas.checked)) {
+    filtroTodas.checked = true;
+  }
   dibujarTareas();
-  console.log('Tarea agregada:', tareaNueva);
 
   newTaskSuccessAlert.textContent = `Tarea agregada: ${tareaNueva.name}.`;
   newTaskSuccessAlert.classList.remove('d-none');
@@ -670,7 +662,6 @@ editTaskForm.addEventListener('submit', async (event) => {
     editTaskSubmitButton.disabled = false;
   }
   dibujarTareas();
-  console.log('Tarea editada:', taskManager.getTaskById(tareaEnEdicion));
 
   dialogoEditar.close('guardar');
 });
@@ -835,7 +826,6 @@ sesionForm.addEventListener('submit', async (event) => {
 
   sesion.guardar(respuesta);
   dialogoSesion.close();
-  console.log('Sesión iniciada:', respuesta.usuario);
 
   await cargarTareasDeLaCuenta();
   actualizarBotonSesion();
