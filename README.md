@@ -12,10 +12,12 @@ El diseño es una ciudad bajo la lluvia que ocupa todo el ancho de la página. C
 | Copia en Vercel | [planificador-tareas-web.vercel.app](https://planificador-tareas-web.vercel.app) |
 | Tablero de Trello | [Planificador de Tareas](https://trello.com/b/EjGkYPzF/planificador-de-tareas) |
 | Diseño en Figma | [Planificador de tareas](https://www.figma.com/design/SLYZeWm8oUjhDzlQZXs8tU/Planificador-de-tareas?node-id=4-564) |
+| Backend (API REST) | [Jonathan-DLC/planificador-tareas-api](https://github.com/Jonathan-DLC/planificador-tareas-api) |
+| Documentación de la API (Swagger) | [escampa-api.onrender.com/swagger-ui.html](https://escampa-api.onrender.com/swagger-ui.html) |
 
 ## Funcionalidades
 
-JavaScript valida el formulario, crea, completa y elimina tareas, y las guarda en `localStorage`. Los filtros, los mensajes de lista vacía y el amanecer se resuelven con CSS (`:has()`) a partir de las clases que pone JavaScript en las tarjetas.
+JavaScript valida el formulario y crea, completa, edita y elimina tareas. Sin cuenta, las tareas se guardan en `localStorage`; con una cuenta, se guardan en una base de datos PostgreSQL a través de la API del backend. Los filtros, los mensajes de lista vacía y el amanecer se resuelven con CSS (`:has()`) a partir de las clases que pone JavaScript en las tarjetas.
 
 ### Tareas
 
@@ -25,15 +27,26 @@ JavaScript valida el formulario, crea, completa y elimina tareas, y las guarda e
   - `addTask(name, description, dueDate, status)` sube el contador y agrega con `push()` una tarea con `id` consecutivo y estado inicial `PORHACER`. Acepta además la prioridad y la categoría.
   - `deleteTask(taskId)` arma un array `newTasks` con todas las tareas menos la del id recibido y lo asigna a `tasks`.
   - `getTaskById(taskId)` recorre `tasks` y devuelve la tarea con ese id.
+  - `updateTask(taskId, name, description, dueDate, priority, category)` cambia los datos de una tarea.
+  - `setTasks()`, `addSavedTask()` y `replaceTask()` sirven para el modo cuenta, donde las tareas llegan de la API con el id que les dio la base de datos.
   - `save()` guarda las tareas con `JSON.stringify()` en la clave `tasks` y el contador como texto en `currentId`; `load()` las recupera con `JSON.parse()` y `Number()`.
   - `render()` dibuja la lista con `createTaskHtml(id, name, description, dueDate, status, …)`, que arma el HTML de cada tarjeta con su `data-task-id`.
 - **Tarjetas de tarea** con el componente Card de Bootstrap: nombre, descripción, estado (*Por hacer* o *Completada*), prioridad, categoría, fecha de entrega y cuántos días faltan o pasaron.
 - **Agregar tareas**: con datos válidos, el formulario llama a `addTask()`, guarda, vuelve a dibujar la lista con la tarea nueva arriba, confirma con una alerta verde y queda limpio.
 - **Marcar como hecha** (Mark As Done): cada tarjeta tiene un botón `done-button`. Al tocarlo se lee el `data-task-id`, se busca la tarea con `getTaskById()`, su `status` cambia a `DONE` y la lista se vuelve a dibujar con `render()`. Funciona como interruptor: tocarlo otra vez la devuelve a `PORHACER`. El título se tacha con una línea que se dibuja de izquierda a derecha y el estado queda guardado.
+- **Editar tareas**: el botón con el lápiz (`edit-button`) abre un diálogo con el formulario lleno con los datos de la tarea. Usa las mismas reglas de validación que *Nueva tarea*; una tarea vencida puede conservar su fecha. Al guardar se llama a `updateTask()`.
 - **Eliminar tareas**: cada tarjeta tiene un botón con el ícono de papelera (`delete-button`). Al tocarlo se lee el `data-task-id` de la tarjeta y un diálogo (`<dialog>`) pide confirmar; al aceptar se llaman `deleteTask()`, `save()` y `render()`. La tarea eliminada no vuelve al recargar.
-- **Tareas guardadas**: todo se conserva en `localStorage`. En la primera visita aparecen cinco tareas de ejemplo; si se borran, no vuelven.
+- **Tareas guardadas**: sin cuenta, todo se conserva en `localStorage`. En la primera visita aparecen cinco tareas de ejemplo; si se borran, no vuelven.
 - **Filtros** *Todas*, *Pendientes* y *Completadas*, un conteo de tareas hechas con rayitas como las que se hacen a mano y un mensaje cuando la lista queda vacía.
 - **Selects personalizados**: estado y categoría usan `appearance: base-select`, con íconos en las opciones. En los navegadores que todavía no lo tienen, como Firefox, se ve el select del sistema con solo el texto.
+
+### Cuentas
+
+- **Iniciar sesión o crear una cuenta** desde el botón del encabezado. El diálogo pide nombre, correo, contraseña y su confirmación al crear la cuenta, y solo correo y contraseña al entrar. Con la sesión iniciada, el botón muestra tu nombre y permite cerrarla.
+- **Dos modos de guardar**: los visitantes siguen usando `localStorage`, como en los sprints anteriores. Con una cuenta, cada acción (crear, completar, editar y eliminar) se envía a la API y las tareas se ven desde cualquier dispositivo.
+- **Conexión con la API** (`js/api.js`): concentra las llamadas con `fetch` a la API de Spring Boot publicada en Render. Agrega el token JWT en el encabezado `Authorization`, guarda la sesión en `localStorage` y convierte las respuestas de error de la API (`ErrorResponse`) en mensajes junto a cada campo del formulario.
+- **Subir las tareas del navegador**: al entrar, si hay tareas guardadas en `localStorage`, Escampa ofrece pasarlas a la cuenta de una vez.
+- **Sin conexión o con la sesión vencida**: la página vuelve a las tareas del navegador y explica qué pasó. El servidor gratuito de Render se duerme si nadie lo usa: la primera petición puede tardar hasta un minuto, y la página lo avisa mientras espera.
 
 ### Ambiente
 
@@ -48,7 +61,8 @@ JavaScript valida el formulario, crea, completa y elimina tareas, y las guarda e
 ## Tecnologías
 
 - HTML5, CSS3 y JavaScript
-- `localStorage` para guardar las tareas
+- `localStorage` para guardar las tareas sin cuenta, y `fetch` para hablar con la API
+- Backend en su propio repositorio: Java 25, Spring Boot 4, PostgreSQL en Supabase, publicado en Render (ver [planificador-tareas-api](https://github.com/Jonathan-DLC/planificador-tareas-api))
 - [Bootstrap 5.3](https://getbootstrap.com/) por CDN
 - Íconos de [Lucide](https://lucide.dev/) (licencia ISC), copiados como sprite SVG al inicio de `index.html` para no cargar la librería completa
 - Fuentes de Google Fonts: Atkinson Hyperlegible Next y Shantell Sans
@@ -64,7 +78,9 @@ No necesita instalar nada: Bootstrap y las fuentes se cargan desde internet.
    git clone https://github.com/Jonathan-DLC/planificador-tareas-web.git
    ```
 
-2. Abre `index.html` con la extensión **Live Server** de VS Code (clic derecho → *Open with Live Server*). También funciona abriendo el archivo directo en el navegador, aunque algunos navegadores bloquean el audio en archivos locales.
+2. Abre `index.html` con la extensión **Live Server** de VS Code (clic derecho → *Open with Live Server*). También funciona abriendo el archivo directo en el navegador, aunque algunos navegadores bloquean el audio en archivos locales, y las cuentas necesitan Live Server: la API solo acepta peticiones de `http://127.0.0.1:5500`, `http://localhost:5500`, GitHub Pages y Vercel.
+
+Las cuentas usan la API publicada en Render, así que no hace falta correr el backend en tu equipo. Para correrlo de todas formas, sigue las instrucciones de su [repositorio](https://github.com/Jonathan-DLC/planificador-tareas-api) y cambia `API_URL` en `js/api.js` por `http://localhost:8080`.
 
 ## Avance por sprints
 
@@ -77,7 +93,8 @@ No necesita instalar nada: Bootstrap y las fuentes se cargan desde internet.
 - [x] **Tarea 6**: botón Eliminar con `deleteTask()`, y tareas guardadas en `localStorage` con `save()` y dibujadas con `render()`.
 - [x] **Tarea 7**: botón `done-button` con `getTaskById()` para cambiar el estado de una tarea a `DONE` y volver a dibujar la lista.
 - [x] **Tarea 8**: `save()` y `load()` con las claves `tasks` y `currentId` de `localStorage`; las tareas, su estado y la numeración se conservan al recargar.
-- [ ] **Backend**: API con Java y Spring Boot, base de datos SQL y conexión con el frontend.
+- [x] **Extras**: editar una tarea, confirmar antes de eliminar y no permitir fechas de entrega pasadas.
+- [x] **Tarea final (Sprint 4)**: API REST con Spring Boot y PostgreSQL ([repositorio](https://github.com/Jonathan-DLC/planificador-tareas-api)), documentada con Swagger en lugar de Postman, con cuentas protegidas con JWT, CORS y conexión del frontend con `fetch`.
 
 ## Créditos de los sonidos
 
