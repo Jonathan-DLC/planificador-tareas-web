@@ -116,9 +116,21 @@ function cargarTareasLocales() {
   }
 }
 
+// Mientras llegan las tareas de la cuenta no se puede crear ni cambiar nada:
+// modoCuenta todavía es false y el cambio se guardaría en este navegador y no en la cuenta
+let cargandoCuenta = false;
+
+function marcarCargandoCuenta(cargando) {
+  cargandoCuenta = cargando;
+  newTaskSubmitButton.disabled = cargando;
+  listaTareas.inert = cargando;
+  listaTareas.setAttribute('aria-busy', String(cargando));
+}
+
 // Las tareas de la cuenta. Si el servidor no responde, se muestran las del navegador
 async function cargarTareasDeLaCuenta() {
   mostrarAviso('Cargando las tareas de tu cuenta… Si el servidor estaba dormido, puede tardar hasta un minuto.');
+  marcarCargandoCuenta(true);
   try {
     taskManager.setTasks(await api.listarTareas());
     modoCuenta = true;
@@ -130,6 +142,8 @@ async function cargarTareasDeLaCuenta() {
     }
     cargarTareasLocales();
     mostrarAviso('No se pudo conectar con tu cuenta. Mientras tanto ves las tareas de este navegador; recarga la página para intentarlo de nuevo.');
+  } finally {
+    marcarCargandoCuenta(false);
   }
 }
 
@@ -506,6 +520,7 @@ const newTaskSubmitButton = newTaskForm.querySelector('button[type="submit"]');
 newTaskForm.addEventListener('submit', async (evento) => {
   // Sin esto el navegador recargaría la página al enviar
   evento.preventDefault();
+  if (cargandoCuenta) return;
 
   const data = leerFormulario();
 

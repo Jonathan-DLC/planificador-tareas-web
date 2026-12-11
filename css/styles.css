@@ -1832,6 +1832,12 @@ textarea.campo {
   display: none;
 }
 
+/* Mientras cargan las tareas de la cuenta, la lista se ve en pausa y no responde a clics */
+.tareas[aria-busy="true"] {
+  opacity: .55;
+  transition: opacity .2s;
+}
+
 .alerta-form.alerta-espera {
   border: 1px solid var(--contorno);
   background: var(--campo-hover);
