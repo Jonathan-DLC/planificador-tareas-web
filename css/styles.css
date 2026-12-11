@@ -1804,6 +1804,82 @@ textarea.campo {
 }
 
 /* ---------------------------------------------------------
+   Cuenta: botón del encabezado, avisos y diálogo de sesión
+   --------------------------------------------------------- */
+
+.boton-sesion {
+  max-width: 220px;
+}
+
+.boton-sesion-texto {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Avisos de la cuenta y la conexión; vacío no ocupa espacio */
+.aviso-cuenta {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--contorno);
+  border-radius: 10px;
+  background: var(--campo-hover);
+  color: var(--texto);
+  font-size: .9375rem;
+}
+
+.aviso-cuenta:empty {
+  display: none;
+}
+
+.alerta-form.alerta-espera {
+  border: 1px solid var(--contorno);
+  background: var(--campo-hover);
+  color: var(--texto-2);
+}
+
+.sesion-cambio {
+  margin: 4px 0 0;
+  text-align: center;
+  color: var(--texto-2);
+}
+
+.boton-enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foco);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* En el celular el botón de la cuenta queda solo con el ícono; el texto sigue para lectores de pantalla */
+@media (max-width: 767.98px) {
+  /* Con el botón de la cuenta, el encabezado del celular se aprieta: la fecha corta va en una sola línea */
+  .barra-acciones {
+    gap: 8px;
+  }
+
+  .barra-fecha {
+    white-space: nowrap;
+  }
+
+  .boton-sesion {
+    width: 44px;
+    padding: 0;
+  }
+
+  .boton-sesion-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------------------------------------------------------
    Barra del celular y formulario que sube desde abajo
    --------------------------------------------------------- */
 

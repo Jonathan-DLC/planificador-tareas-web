@@ -71,6 +71,12 @@
       <div class="barra-acciones">
         <p class="barra-fecha"><span class="fecha-larga"></span><span class="fecha-corta"></span></p>
 
+        <!-- Sin sesión dice "Iniciar sesión"; con sesión muestra el nombre y abre el diálogo de la cuenta (index.js) -->
+        <button id="botonSesion" class="boton-cristal boton-sesion" type="button">
+          <svg class="icono" aria-hidden="true"><use href="#i-user"></use></svg>
+          <span class="boton-sesion-texto">Iniciar sesión</span>
+        </button>
+
         <!-- CSS muestra solo la opción contraria al tema que se ve, también cuando cambia el del sistema -->
         <button class="boton-cristal boton-tema" type="button">
           <span class="tema-a-oscuro">
@@ -301,8 +307,11 @@
               </div>
             </div>
 
+            <!-- Avisos de la cuenta y la conexión; vacío no ocupa espacio -->
+            <p id="avisoCuenta" class="aviso-cuenta" role="status"></p>
+
             <!-- Lista de tareas: taskManager.render() la llena con una Card de Bootstrap por tarea,
-                 a partir de lo guardado en localStorage -->
+                 a partir de lo guardado en localStorage o de las tareas de la cuenta -->
             <ul id="tasksList" class="tareas list-unstyled"></ul>
 
             <p class="vacio vacio-todas">El cuaderno está en blanco. Escribe tu primera tarea en el formulario.</p>
@@ -391,6 +400,9 @@
         </div>
       </fieldset>
 
+      <!-- Error al guardar en la cuenta (sin conexión, por ejemplo); el diálogo sigue abierto -->
+      <div id="editTaskErrorAlert" class="alert alert-danger alerta-form d-none" role="alert"></div>
+
       <div class="dialogo-acciones">
         <button type="button" class="boton-secundario" id="cancelarEditar">Cancelar</button>
         <button type="submit" class="boton-accion">
@@ -417,10 +429,89 @@
     </form>
   </dialog>
 
+  <!-- Entrar o crear una cuenta: el mismo formulario, con el campo nombre solo al crearla (index.js) -->
+  <dialog id="dialogo-sesion" class="dialogo dialogo-form" aria-labelledby="dialogo-sesion-titulo" aria-describedby="dialogo-sesion-texto">
+    <h2 id="dialogo-sesion-titulo">Iniciar sesión</h2>
+    <p id="dialogo-sesion-texto" class="dialogo-texto">Con una cuenta, tus tareas se guardan en la nube y las ves desde cualquier dispositivo. Sin cuenta, siguen guardadas solo en este navegador.</p>
+
+    <form id="sesionForm" class="ficha-campos" novalidate>
+      <div id="sesionCampoNombre" hidden>
+        <label for="sesionNombreInput" class="etiqueta">Nombre</label>
+        <input type="text" class="campo" id="sesionNombreInput" name="nombre" minlength="2" maxlength="40"
+          autocomplete="given-name" data-error="sesion-error-nombre">
+        <p id="sesion-error-nombre" class="error-campo">Escribe tu nombre, de al menos 2 caracteres.</p>
+      </div>
+
+      <div>
+        <label for="sesionEmailInput" class="etiqueta">Correo</label>
+        <input type="email" class="campo" id="sesionEmailInput" name="email" required maxlength="120"
+          autocomplete="email" placeholder="nombre@correo.com" data-error="sesion-error-email">
+        <p id="sesion-error-email" class="error-campo">Escribe un correo válido.</p>
+      </div>
+
+      <div>
+        <label for="sesionClaveInput" class="etiqueta">Contraseña</label>
+        <input type="password" class="campo" id="sesionClaveInput" name="clave" required maxlength="72"
+          autocomplete="current-password" aria-describedby="sesion-ayuda-clave" data-error="sesion-error-clave">
+        <p id="sesion-ayuda-clave" class="ayuda" hidden>Al menos 8 caracteres.</p>
+        <p id="sesion-error-clave" class="error-campo">Escribe tu contraseña.</p>
+      </div>
+
+      <!-- Solo al crear la cuenta: evita quedar con una contraseña mal escrita. No se envía a la API -->
+      <div id="sesionCampoConfirmar" hidden>
+        <label for="sesionConfirmarInput" class="etiqueta">Confirmar contraseña</label>
+        <input type="password" class="campo" id="sesionConfirmarInput" name="confirmar" maxlength="72"
+          autocomplete="new-password" data-error="sesion-error-confirmar">
+        <p id="sesion-error-confirmar" class="error-campo">Las contraseñas no coinciden.</p>
+      </div>
+
+      <div id="sesionErrorAlert" class="alert alert-danger alerta-form d-none" role="alert"></div>
+      <div id="sesionEsperaAlert" class="alert alert-info alerta-form alerta-espera d-none" role="status">
+        Conectando… Si el servidor estaba dormido, puede tardar hasta un minuto.
+      </div>
+
+      <div class="dialogo-acciones">
+        <button type="button" class="boton-secundario" id="cancelarSesion">Cancelar</button>
+        <button type="submit" class="boton-accion" id="enviarSesion">Entrar</button>
+      </div>
+
+      <p class="sesion-cambio">
+        <span id="sesionPregunta">¿Todavía no tienes cuenta?</span>
+        <button type="button" class="boton-enlace" id="cambiarModoSesion">Crea una</button>
+      </p>
+    </form>
+  </dialog>
+
+  <!-- Datos de la cuenta y botón para cerrar sesión -->
+  <dialog id="dialogo-cuenta" class="dialogo" aria-labelledby="dialogo-cuenta-titulo">
+    <form method="dialog">
+      <h2 id="dialogo-cuenta-titulo">Tu cuenta</h2>
+      <p class="dialogo-texto">Sesión iniciada como <strong id="cuentaNombre"></strong> (<span id="cuentaEmail"></span>). Tus tareas se guardan en la nube.</p>
+      <div class="dialogo-acciones">
+        <button class="boton-secundario" value="cancelar" autofocus>Seguir aquí</button>
+        <button class="boton-accion" value="salir">Cerrar sesión</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Al entrar, si hay tareas guardadas en el navegador, se ofrece subirlas a la cuenta -->
+  <dialog id="dialogo-importar" class="dialogo" aria-labelledby="dialogo-importar-titulo">
+    <form method="dialog">
+      <h2 id="dialogo-importar-titulo">¿Subir las tareas de este navegador?</h2>
+      <p class="dialogo-texto">Tienes <strong id="importarCantidad"></strong> guardadas solo en este navegador. Si las subes, pasan a tu cuenta y dejan de estar aquí.</p>
+      <div class="dialogo-acciones">
+        <button class="boton-secundario" value="no" autofocus>Ahora no</button>
+        <button class="boton-accion" value="subir">Subir tareas</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- JavaScript de Bootstrap: lo necesita el offcanvas del formulario en el celular -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <!-- taskManager.js va primero porque los demás usan la clase TaskManager y leerFecha() -->
   <script src="js/taskManager.js"></script>
+  <!-- api.js: fetch a la API de Render y la sesión; index.js lo usa cuando hay una cuenta abierta -->
+  <script src="js/api.js"></script>
   <script src="js/cielo.js"></script>
   <script src="js/index.js"></script>
   <script src="js/walkman.js"></script>

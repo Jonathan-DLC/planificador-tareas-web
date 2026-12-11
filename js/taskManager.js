@@ -10,6 +10,9 @@
    - Sprint 3, Tarea 8: save() y load() con las claves tasks y
      currentId de localStorage.
    - Extra: updateTask() para editar los datos de una tarea.
+   - Sprint 4, Tarea FINAL: setTasks(), addSavedTask() y replaceTask()
+     para el modo cuenta, donde las tareas vienen de la API
+     y es la base de datos la que les pone el id.
    ========================================================= */
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -156,6 +159,21 @@ class TaskManager {
     task.dueDate = dueDate;
     task.priority = priority;
     task.category = category;
+  }
+
+  // Modo cuenta: reemplaza todas las tareas por las que devolvió la API
+  setTasks(tasks) {
+    this.tasks = tasks;
+  }
+
+  // Modo cuenta: agrega una tarea que ya viene guardada, con el id que le dio la base de datos
+  addSavedTask(task) {
+    this.tasks.push(task);
+  }
+
+  // Modo cuenta: cambia una tarea por la versión que devolvió la API después de editarla
+  replaceTask(updatedTask) {
+    this.tasks = this.tasks.map((task) => (task.id === updatedTask.id ? updatedTask : task));
   }
 
   // localStorage solo guarda texto: las tareas se convierten a JSON
