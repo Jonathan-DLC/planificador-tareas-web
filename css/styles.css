@@ -221,6 +221,14 @@ button {
   box-shadow: 0 1px 0 var(--accion-sombra);
 }
 
+/* Deshabilitado mientras se espera a la API: que se note que no hay que volver a hacer clic */
+.boton-accion:disabled {
+  opacity: .55;
+  filter: saturate(.6);
+  cursor: progress;
+  translate: none;
+}
+
 .boton-cristal {
   min-height: 44px;
   min-width: 44px;

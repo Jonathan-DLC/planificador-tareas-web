@@ -820,6 +820,8 @@ sesionForm.addEventListener('submit', async (event) => {
     return;
   }
 
+  const textoDelBoton = sesionSubmitButton.textContent;
+  sesionSubmitButton.textContent = modoSesion === 'crear' ? 'Creando cuenta…' : 'Entrando…';
   sesionSubmitButton.disabled = true;
   sesionEsperaAlert.classList.remove('d-none');
   let respuesta;
@@ -835,6 +837,7 @@ sesionForm.addEventListener('submit', async (event) => {
     sesionErrorAlert.classList.remove('d-none');
     return;
   } finally {
+    sesionSubmitButton.textContent = textoDelBoton;
     sesionSubmitButton.disabled = false;
     sesionEsperaAlert.classList.add('d-none');
   }
