@@ -47,8 +47,9 @@ function cargarTareasDeEjemplo() {
   taskManager.addTask('Diseñar el wireframe en Figma', 'Encabezado, formulario, lista de tareas y botones principales.', '2026-11-02', 'DONE', 'alta', 'trabajo');
   taskManager.addTask('Maquetar el layout con Bootstrap', 'Encabezado y dos columnas, formulario y lista, que se apilan en el celular.', '2026-11-03', 'DONE', 'alta', 'trabajo');
   taskManager.addTask('Crear la tarjeta de tarea', 'Card de Bootstrap con nombre, descripción, fecha de entrega y estado.', '2026-11-03', 'DONE', 'media', 'trabajo');
-  taskManager.addTask('Validar el formulario', 'Nombre, descripción, fecha de entrega y estado obligatorios, con alerta de Bootstrap.', fechaDentroDe(2), 'PORHACER', 'media', 'trabajo');
   taskManager.addTask('Repasar Box Model y Flexbox', 'Volver al laboratorio práctico antes de seguir maquetando.', fechaDentroDe(-1), 'PORHACER', 'baja', 'estudio');
+  // Va de última para que quede arriba de la lista: es lo primero que ve un visitante
+  taskManager.addTask('Te damos la bienvenida a Escampa', 'Cada tarea pendiente es una nube. Márcala con la casilla, edítala con el lápiz o bórrala. Crea una cuenta para guardar tus tareas en la nube.', '2026-12-31', 'PORHACER', 'media', 'personal');
   taskManager.save();
 }
 
